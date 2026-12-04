@@ -103,7 +103,7 @@ export default function NovaLista() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card>
-            <CardHeader><CardTitle className="text-lg">Sobre a lista</CardTitle></CardHeader>
+            <CardHeader><CardTitle as="h2" className="text-lg">Sobre a lista</CardTitle></CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
                 <Label>Condomínio</Label>
@@ -151,7 +151,7 @@ export default function NovaLista() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-lg">Itens ({f.itens.length})</CardTitle>
+              <CardTitle as="h2" className="text-lg">Itens ({f.itens.length})</CardTitle>
               <Button variant="outline" size="sm" onClick={() => setF({ ...f, itens: [...f.itens, { ...ITEM_VAZIO }] })} disabled={f.itens.length >= 50}>
                 <Plus className="mr-1 h-4 w-4" aria-hidden="true" />Item
               </Button>

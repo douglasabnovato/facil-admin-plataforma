@@ -41,7 +41,7 @@ function Regras({ id, min, limite, gestor }: { id: string; min: number; limite: 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Regras de compra</CardTitle>
+        <CardTitle as="h2" className="text-lg">Regras de compra</CardTitle>
         <CardDescription>Valem para as listas do condomínio. Listas da unidade não passam pelo conselho.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -162,7 +162,7 @@ export default function CondominioDetalhe() {
           <Regras id={c.id} min={c.min_propostas} limite={c.limite_conselho} gestor={gestor} />
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Convite</CardTitle>
+              <CardTitle as="h2" className="text-lg">Convite</CardTitle>
               <CardDescription>Moradores e conselheiros entram com o código e você aprova.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -192,14 +192,14 @@ export default function CondominioDetalhe() {
             <div className="space-y-6">
               {gestor && pendentes.length > 0 && (
                 <Card>
-                  <CardHeader><CardTitle className="text-lg">Pedidos de entrada</CardTitle></CardHeader>
+                  <CardHeader><CardTitle as="h2" className="text-lg">Pedidos de entrada</CardTitle></CardHeader>
                   <CardContent>
                     <ul className="divide-y">{pendentes.map((m) => <LinhaMembro key={m.user_id} m={m} condominio={id} gestor={gestor} />)}</ul>
                   </CardContent>
                 </Card>
               )}
               <Card>
-                <CardHeader><CardTitle className="text-lg">Membros ativos</CardTitle></CardHeader>
+                <CardHeader><CardTitle as="h2" className="text-lg">Membros ativos</CardTitle></CardHeader>
                 <CardContent>
                   {ativos.length ? (
                     <ul className="divide-y">{ativos.map((m) => <LinhaMembro key={m.user_id} m={m} condominio={id} gestor={gestor} />)}</ul>
