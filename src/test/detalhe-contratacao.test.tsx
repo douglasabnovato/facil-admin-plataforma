@@ -152,6 +152,7 @@ describe("axe no detalhe da contratação", () => {
     api.comentariosVotos.mockResolvedValue([{ aprova: false, comentario: "Prazo longo", created_at: "2026-11-05" }]);
     abrir();
     await screen.findByText("Prazo longo");
+    expect(screen.getByRole("heading", { level: 2, name: "Aprovação do conselho" })).toBeInTheDocument();
     expect(await violacoes()).toEqual([]);
   });
 
@@ -160,6 +161,7 @@ describe("axe no detalhe da contratação", () => {
     api.contatos.mockResolvedValue(contatos);
     abrir();
     await screen.findByText("Liberados porque a contratação foi aprovada.");
+    expect(screen.getByRole("heading", { level: 2, name: "Contatos" })).toBeInTheDocument();
     expect(await violacoes()).toEqual([]);
   });
 
@@ -168,6 +170,7 @@ describe("axe no detalhe da contratação", () => {
     api.contatos.mockResolvedValue(contatos);
     abrir("k1", perfilFornecedor);
     await screen.findByRole("radiogroup", { name: "Nota" });
+    expect(screen.getByRole("heading", { level: 2, name: "Avalie o condomínio" })).toBeInTheDocument();
     expect(await violacoes()).toEqual([]);
   });
 });

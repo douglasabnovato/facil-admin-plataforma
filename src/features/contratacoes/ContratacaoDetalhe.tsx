@@ -37,7 +37,7 @@ function Votacao({ c }: { c: MinhaContratacao }) {
   return (
     <Card>
       <CardHeader>
-        <h2 className="text-lg font-semibold leading-none tracking-tight">Aprovação do conselho</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Aprovação do conselho</h2>
         <CardDescription>Aprova com {necessarios} de {c.conselheiros} votos a favor (maioria simples). Empate não aprova.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -81,7 +81,7 @@ function BlocoContatos({ id, lado }: { id: string; lado: "contratante" | "fornec
   const { condominio: c, responsaveis, fornecedor: f } = q.data;
   return (
     <Card>
-      <CardHeader><h2 className="text-lg font-semibold leading-none tracking-tight">Contatos</h2><CardDescription>Liberados porque a contratação foi aprovada.</CardDescription></CardHeader>
+      <CardHeader><h2 className="text-lg font-semibold tracking-tight">Contatos</h2><CardDescription>Liberados porque a contratação foi aprovada.</CardDescription></CardHeader>
       <CardContent className="grid gap-6 sm:grid-cols-2">
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">{lado === "fornecedor" ? "Condomínio" : "Local do serviço"}</h3>
@@ -134,7 +134,7 @@ function Avaliar({ c }: { c: MinhaContratacao }) {
   });
   return (
     <Card>
-      <CardHeader><h2 className="text-lg font-semibold leading-none tracking-tight">Avalie {c.lado === "fornecedor" ? "o condomínio" : "o fornecedor"}</h2></CardHeader>
+      <CardHeader><h2 className="text-lg font-semibold tracking-tight">Avalie {c.lado === "fornecedor" ? "o condomínio" : "o fornecedor"}</h2></CardHeader>
       <CardContent className="space-y-3">
         <div role="radiogroup" aria-label="Nota" className="flex gap-1">
           {[1, 2, 3, 4, 5].map((n) => (
