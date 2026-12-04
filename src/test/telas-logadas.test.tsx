@@ -265,6 +265,8 @@ describe("consultas secundárias", () => {
     montar(<NovaLista />, { rota: "/listas/nova" });
     expect(await screen.findByRole("alert")).toHaveTextContent("Sem conexão com o servidor");
     await tentarDeNovo("Nova lista de necessidades");
+    // O título do cartão fica logo abaixo do h1 da página (#74).
+    expect(screen.getByRole("heading", { level: 2, name: "Sobre a lista" })).toBeInTheDocument();
   });
 
   it("nova lista: falha das categorias vira erro com nova tentativa", async () => {
@@ -284,6 +286,7 @@ describe("consultas secundárias", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByText("Falha nos documentos")).toBeInTheDocument();
     expect(screen.queryByText("Falha nas categorias")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Empresa" })).toBeInTheDocument();
   });
 
   it("administração: falha ao carregar fornecedores e documentos vira erro, não uma fila vazia", async () => {

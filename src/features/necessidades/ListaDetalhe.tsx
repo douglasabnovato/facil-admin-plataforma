@@ -123,7 +123,7 @@ export default function ListaDetalhe() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="text-lg">Itens ({itens.length})</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">Itens ({itens.length})</CardTitle></CardHeader>
           <CardContent>
             {lista.descricao && <p className="mb-4 whitespace-pre-line text-sm text-muted-foreground">{lista.descricao}</p>}
             <ul className="divide-y">
@@ -142,7 +142,7 @@ export default function ListaDetalhe() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="text-lg">Prazos</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">Prazos</CardTitle></CardHeader>
           <CardContent>
             <dl className="grid grid-cols-2 gap-2 text-sm">
               <dt className="text-muted-foreground">Publicada em</dt><dd>{formatarData(lista.publicada_em)}</dd>

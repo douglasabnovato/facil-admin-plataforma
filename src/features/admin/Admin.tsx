@@ -157,7 +157,7 @@ export default function Admin() {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle className="text-lg">Nova categoria</CardTitle></CardHeader>
+            <CardHeader><CardTitle as="h2" className="text-lg">Nova categoria</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <div className="space-y-1"><Label htmlFor="n-nome">Nome</Label><Input id="n-nome" value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} /></div>
               <div className="space-y-1"><Label htmlFor="n-slug">Identificador (slug)</Label><Input id="n-slug" placeholder="ex.: gas-encanado" value={nova.slug} onChange={(e) => setNova({ ...nova, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} /></div>

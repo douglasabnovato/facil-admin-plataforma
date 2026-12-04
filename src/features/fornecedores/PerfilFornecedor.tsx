@@ -71,7 +71,7 @@ function Documentos({ fornecedorId, exigidos }: { fornecedorId: string; exigidos
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Documentos</CardTitle>
+        <CardTitle as="h2" className="text-lg">Documentos</CardTitle>
         <CardDescription>PDF ou imagem até 10 MB. Só a equipe FacilAdmin vê os arquivos.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -178,7 +178,7 @@ export default function PerfilFornecedor() {
       />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle className="text-lg">Empresa</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">Empresa</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="f-razao">Razão social ou nome</Label>
@@ -221,7 +221,7 @@ export default function PerfilFornecedor() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Área de atendimento</CardTitle>
+            <CardTitle as="h2" className="text-lg">Área de atendimento</CardTitle>
             <CardDescription>Base da empresa e até que distância você atende.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -239,7 +239,7 @@ export default function PerfilFornecedor() {
 
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-lg">Categorias atendidas ({categorias.length})</CardTitle>
+            <CardTitle as="h2" className="text-lg">Categorias atendidas ({categorias.length})</CardTitle>
             <CardDescription>Você recebe as listas com itens dessas categorias, dentro do seu raio.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6 md:grid-cols-2">

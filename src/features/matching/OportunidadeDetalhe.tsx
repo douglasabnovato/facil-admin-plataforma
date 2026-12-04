@@ -93,7 +93,7 @@ export default function OportunidadeDetalhe() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card>
-            <CardHeader><CardTitle className="text-lg">Itens e valores</CardTitle></CardHeader>
+            <CardHeader><CardTitle as="h2" className="text-lg">Itens e valores</CardTitle></CardHeader>
             <CardContent>
               {d.descricao && <p className="mb-4 whitespace-pre-line text-sm text-muted-foreground">{d.descricao}</p>}
               <ul className="space-y-4">
@@ -137,7 +137,7 @@ export default function OportunidadeDetalhe() {
         </div>
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <Card>
-            <CardHeader><CardTitle className="text-lg">Sua proposta</CardTitle></CardHeader>
+            <CardHeader><CardTitle as="h2" className="text-lg">Sua proposta</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Compatibilidade</span><Score valor={d.score} />
