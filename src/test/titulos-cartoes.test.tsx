@@ -44,13 +44,15 @@ describe("títulos dos cartões nas telas", () => {
     })),
   );
 
-  it("as telas usam o CardTitle (8 telas, 20 títulos)", () => {
-    expect(new Set(usos.map((u) => u.arquivo)).size).toBe(8);
-    expect(usos).toHaveLength(20);
+  // "Pelo menos": um cartão novo não quebra o teste; o que ele guarda é que a leitura do código achou as telas.
+  it("a leitura acha o CardTitle nas telas (em 04/12/2026: 8 telas, 20 títulos)", () => {
+    expect(new Set(usos.map((u) => u.arquivo)).size).toBeGreaterThanOrEqual(8);
+    expect(usos.length).toBeGreaterThanOrEqual(20);
   });
 
+  // Aceita as="h2" e as={"h2"} (o mesmo resultado na tela).
   it('todo CardTitle das telas escolhe o nível as="h2", porque fica logo abaixo do h1 da página', () => {
-    expect(usos.filter((u) => !/\bas="h2"/.test(u.tag))).toEqual([]);
+    expect(usos.filter((u) => !/\bas=(?:"h2"|\{\s*"h2"\s*\})/.test(u.tag))).toEqual([]);
   });
 });
 
