@@ -48,7 +48,7 @@ export default function Admin() {
     cliente.invalidateQueries({ queryKey: ["categorias"] });
   };
   const revisar = useMutation({
-    mutationFn: (a: { id: string; status: "aprovado" | "recusado" }) => rpc<void>("revisar_documento", { p_documento: a.id, p_status: a.status, p_observacao: obs[a.id] || null }),
+    mutationFn: (a: { id: string; status: "aprovado" | "recusado" }) => rpc<void>("revisar_documento", { p_documento: a.id, p_status: a.status, p_observacao: obs[a.id]?.trim() || null }),
     onSuccess: atualizar,
     onError: (e: Error) => toast.error(e.message),
   });
@@ -85,7 +85,8 @@ export default function Admin() {
   const nomeForn = (id: string) => { const f = forn.find((x) => x.id === id); return f ? f.nome_fantasia || f.razao_social : id; };
   const fila = (q.data?.documentos ?? []).filter((d) => d.status === "em_analise");
   // A certificação só vale se for um tipo de documento que o fornecedor consegue enviar; "nr-10" nunca seria cumprida.
-  const desconhecidas = nova.certificacoes.split(",").map((s) => s.trim()).filter((c) => c && !(c in ROTULO_DOCUMENTO));
+  // Só as chaves próprias: com `in`, "constructor" e "toString" passariam (R19 da #83).
+  const desconhecidas = nova.certificacoes.split(",").map((s) => s.trim()).filter((c) => c && !Object.prototype.hasOwnProperty.call(ROTULO_DOCUMENTO, c));
 
   return (
     <>

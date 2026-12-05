@@ -139,6 +139,26 @@ describe("fila de documentos", () => {
     await waitFor(() => expect(api.rpc).toHaveBeenCalledWith("revisar_documento", { p_documento: "d2", p_status: "recusado", p_observacao: "Certificado ilegível" }));
   });
 
+  it("apara o motivo, e só espaços não contam como motivo (R19 da #83)", async () => {
+    montar(<Admin />);
+    const itens = await screen.findAllByRole("listitem");
+    fireEvent.change(within(itens[0]).getByRole("textbox", { name: "Observação" }), { target: { value: "   " } });
+    fireEvent.click(within(itens[0]).getByRole("button", { name: "Recusar" }));
+    await waitFor(() => expect(api.rpc).toHaveBeenCalledWith("revisar_documento", { p_documento: "d1", p_status: "recusado", p_observacao: null }));
+    await waitFor(() => expect(within(itens[1]).getByRole("button", { name: "Recusar" })).toBeEnabled());
+    fireEvent.change(within(itens[1]).getByRole("textbox", { name: "Observação" }), { target: { value: "  Certificado vencido  " } });
+    fireEvent.click(within(itens[1]).getByRole("button", { name: "Recusar" }));
+    await waitFor(() => expect(api.rpc).toHaveBeenLastCalledWith("revisar_documento", { p_documento: "d2", p_status: "recusado", p_observacao: "Certificado vencido" }));
+  });
+
+  it("o motivo digitado num documento não vai na revisão de outro (R19 da #83)", async () => {
+    montar(<Admin />);
+    const itens = await screen.findAllByRole("listitem");
+    fireEvent.change(within(itens[1]).getByRole("textbox", { name: "Observação" }), { target: { value: "Ilegível" } });
+    fireEvent.click(within(itens[0]).getByRole("button", { name: "Aprovar" }));
+    await waitFor(() => expect(api.rpc).toHaveBeenCalledWith("revisar_documento", { p_documento: "d1", p_status: "aprovado", p_observacao: null }));
+  });
+
   it("trava aprovar e recusar enquanto revisa, e não manda a revisão duas vezes", async () => {
     let concluir!: () => void;
     api.rpc.mockReturnValue(new Promise<void>((res) => { concluir = res; }));
@@ -257,7 +277,7 @@ describe("categorias", () => {
     await aba(/Categorias/);
     const adicionar = botao("Adicionar");
     expect(adicionar).toBeDisabled();
-    escrever("Nome", "Gás encanado");
+    escrever("Nome", "  Gás encanado  ");
     escrever("Identificador (slug)", "Gás Encanado");
     expect(screen.getByLabelText("Identificador (slug)")).toHaveValue("g-s-encanado");
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Grupo" }), { key: "Enter" });
@@ -296,6 +316,16 @@ describe("categorias", () => {
     escrever("Certificações exigidas", "nr10, nr35");
     expect(screen.queryByText(/Certificação desconhecida/)).not.toBeInTheDocument();
     expect(botao("Adicionar")).toBeEnabled();
+  });
+
+  it("recusa nomes que só existem no protótipo do objeto, como constructor (R19 da #83)", async () => {
+    montar(<Admin />);
+    await aba(/Categorias/);
+    escrever("Nome", "Gás encanado");
+    escrever("Identificador (slug)", "gas-encanado");
+    escrever("Certificações exigidas", "constructor, toString");
+    expect(screen.getByText("Certificação desconhecida: constructor, toString. Use um dos tipos acima.")).toBeInTheDocument();
+    expect(botao("Adicionar")).toBeDisabled();
   });
 
   it("ligar outra categoria não apaga a categoria nova que se digitava", async () => {
