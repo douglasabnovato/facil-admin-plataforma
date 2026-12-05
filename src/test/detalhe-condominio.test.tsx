@@ -163,8 +163,11 @@ describe("regras de compra", () => {
       fireEvent.change(minimo, { target: { value: v } });
       expect(salvar, `mínimo "${v}"`).toBeDisabled();
     }
-    fireEvent.change(minimo, { target: { value: "4" } });
-    expect(salvar).toBeEnabled();
+    // As bordas valem: 1 e 10 deixam salvar (R19 da #81).
+    for (const v of ["1", "10", "4"]) {
+      fireEvent.change(minimo, { target: { value: v } });
+      expect(salvar, `mínimo "${v}"`).toBeEnabled();
+    }
     for (const v of ["", "abc", "-1"]) {
       fireEvent.change(limite, { target: { value: v } });
       expect(salvar, `limite "${v}"`).toBeDisabled();
@@ -180,6 +183,22 @@ describe("regras de compra", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar regras" }));
     await waitFor(() => expect(api.atualizarCondominio).toHaveBeenCalledWith("c1", { min_propostas: 4, limite_conselho: 1000.5 }));
     await waitFor(() => expect(api.toastOk).toHaveBeenCalledWith("Regras atualizadas"));
+  });
+
+  it("salva \"1.000\" como mil reais, não R$ 1, e trava o botão enquanto salva (R19 da #81)", async () => {
+    let concluir: () => void = () => {};
+    api.atualizarCondominio.mockReturnValue(new Promise<void>((ok) => { concluir = ok; }));
+    abrir();
+    await geral();
+    fireEvent.change(await screen.findByLabelText("Aprovação do conselho acima de (R$)"), { target: { value: "1.000" } });
+    const salvar = screen.getByRole("button", { name: "Salvar regras" });
+    fireEvent.click(salvar);
+    await waitFor(() => expect(salvar).toBeDisabled());
+    fireEvent.click(salvar);
+    expect(api.atualizarCondominio).toHaveBeenCalledTimes(1);
+    expect(api.atualizarCondominio).toHaveBeenCalledWith("c1", { min_propostas: 3, limite_conselho: 1000 });
+    concluir();
+    await waitFor(() => expect(salvar).toBeEnabled());
   });
 
   it("avisa quando salvar falha", async () => {
@@ -264,6 +283,24 @@ describe("membros", () => {
     expect(within(linhas[1]).getByRole("combobox", { name: "Papel de Bruno Reis" })).toHaveTextContent("Conselheiro");
     fireEvent.click(within(linhas[1]).getByRole("button", { name: "Remover" }));
     await waitFor(() => expect(api.gerenciarMembro).toHaveBeenCalledWith("c1", "u2", "remover", undefined));
+  });
+
+  it("o gestor troca o papel de um membro pelo seletor (R19 da #81)", async () => {
+    // O Radix Select usa captura de ponteiro e scrollIntoView, que o jsdom não traz.
+    const proto = Element.prototype as unknown as Record<string, unknown>;
+    const faltando = ["hasPointerCapture", "releasePointerCapture", "scrollIntoView"].filter((k) => !proto[k]);
+    faltando.forEach((k) => { proto[k] = () => false; });
+    try {
+      api.gerenciarMembro.mockResolvedValue(undefined);
+      abrir();
+      await aba(/Membros/);
+      const seletor = await screen.findByRole("combobox", { name: "Papel de Bruno Reis" });
+      fireEvent.keyDown(seletor, { key: "Enter" });
+      fireEvent.click(await screen.findByRole("option", { name: "Condômino" }));
+      await waitFor(() => expect(api.gerenciarMembro).toHaveBeenCalledWith("c1", "u2", "papel", "condomino"));
+    } finally {
+      faltando.forEach((k) => { delete proto[k]; });
+    }
   });
 
   it("avisa quando a ação no membro falha", async () => {

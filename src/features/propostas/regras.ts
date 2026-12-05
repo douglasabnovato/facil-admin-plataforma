@@ -28,11 +28,13 @@ export function totalProposta(itens: Array<{ quantidade: number }>, valores: Rec
   }, 0);
 }
 
-/* Converte "1.234,56" ou "1234.56" em número. */
+/* Converte "1.234,56", "1234.56" ou "1.000" em número. Sem vírgula, o ponto seguido de grupos de 3 dígitos
+ * é milhar, como se escreve em reais ("1.000" é mil, não 1). "0.500" e "99.9" seguem decimais (R19 da #81). */
+const MILHAR = /^[1-9]\d{0,2}(\.\d{3})+$/;
 export function lerValor(txt: string): number | undefined {
   const t = txt.trim();
   if (!t) return undefined;
-  const n = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t);
+  const n = Number(t.includes(",") || MILHAR.test(t) ? t.replace(/\./g, "").replace(",", ".") : t);
   return Number.isFinite(n) && n >= 0 ? n : undefined;
 }
 
