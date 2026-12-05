@@ -48,7 +48,7 @@ export default function Admin() {
     cliente.invalidateQueries({ queryKey: ["categorias"] });
   };
   const revisar = useMutation({
-    mutationFn: (a: { id: string; status: "aprovado" | "recusado" }) => rpc<void>("revisar_documento", { p_documento: a.id, p_status: a.status, p_observacao: obs[a.id] || null }),
+    mutationFn: (a: { id: string; status: "aprovado" | "recusado" }) => rpc<void>("revisar_documento", { p_documento: a.id, p_status: a.status, p_observacao: obs[a.id]?.trim() || null }),
     onSuccess: atualizar,
     onError: (e: Error) => toast.error(e.message),
   });
@@ -64,8 +64,9 @@ export default function Admin() {
         : await supabase.from("categorias").insert({ nome: nova.nome.trim(), slug: nova.slug.trim(), grupo: nova.grupo, certificacoes: nova.certificacoes.split(",").map((s) => s.trim()).filter(Boolean) });
       if (r.error) throw new Error(r.error.message);
     },
-    onSuccess: () => {
-      setNova({ nome: "", slug: "", grupo: "servico", certificacoes: "" });
+    onSuccess: (_r, a) => {
+      // Só limpa o formulário quando a categoria nova foi criada; ligar ou desligar outra não apaga o que se digitava.
+      if (!a.id) setNova({ nome: "", slug: "", grupo: "servico", certificacoes: "" });
       atualizar();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -83,6 +84,9 @@ export default function Admin() {
   const forn = q.data?.fornecedores ?? [];
   const nomeForn = (id: string) => { const f = forn.find((x) => x.id === id); return f ? f.nome_fantasia || f.razao_social : id; };
   const fila = (q.data?.documentos ?? []).filter((d) => d.status === "em_analise");
+  // A certificação só vale se for um tipo de documento que o fornecedor consegue enviar; "nr-10" nunca seria cumprida.
+  // Só as chaves próprias: com `in`, "constructor" e "toString" passariam (R19 da #83).
+  const desconhecidas = nova.certificacoes.split(",").map((s) => s.trim()).filter((c) => c && !Object.prototype.hasOwnProperty.call(ROTULO_DOCUMENTO, c));
 
   return (
     <>
@@ -107,8 +111,8 @@ export default function Admin() {
                       <Button variant="outline" size="sm" onClick={() => abrir(d.arquivo_path)}><ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />Abrir</Button>
                       <Input className="lg:w-64" placeholder="Motivo (se recusar)" aria-label="Observação" value={obs[d.id] ?? ""} onChange={(e) => setObs({ ...obs, [d.id]: e.target.value })} />
                       <div className="flex gap-2">
-                        <Button size="sm" onClick={() => revisar.mutate({ id: d.id, status: "aprovado" })}>Aprovar</Button>
-                        <Button size="sm" variant="outline" className="text-destructive" onClick={() => revisar.mutate({ id: d.id, status: "recusado" })}>Recusar</Button>
+                        <Button size="sm" onClick={() => revisar.mutate({ id: d.id, status: "aprovado" })} disabled={revisar.isPending}>Aprovar</Button>
+                        <Button size="sm" variant="outline" className="text-destructive" onClick={() => revisar.mutate({ id: d.id, status: "recusado" })} disabled={revisar.isPending}>Recusar</Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -131,7 +135,7 @@ export default function Admin() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Label htmlFor={`ver-${f.id}`} className="text-sm">Verificado</Label>
-                        <Switch id={`ver-${f.id}`} checked={f.verificado} onCheckedChange={(v) => verificar.mutate({ id: f.id, v })} />
+                        <Switch id={`ver-${f.id}`} checked={f.verificado} onCheckedChange={(v) => verificar.mutate({ id: f.id, v })} disabled={verificar.isPending} />
                       </div>
                     </li>
                   );
@@ -142,7 +146,8 @@ export default function Admin() {
         </TabsContent>
         <TabsContent value="categorias" className="mt-4 grid gap-4 lg:grid-cols-3">
           <Card className="lg:col-span-2">
-            <CardContent className="p-0">
+            <CardContent className={cats.isLoading || cats.error ? "p-4" : "p-0"}>
+              {cats.isLoading ? <Carregando /> : cats.error ? <ErroCarga erro={cats.error} tentar={cats.refetch} /> : (
               <ul className="divide-y">
                 {(cats.data ?? []).map((c) => (
                   <li key={c.id} className="flex items-center justify-between gap-2 p-3">
@@ -154,6 +159,7 @@ export default function Admin() {
                   </li>
                 ))}
               </ul>
+              )}
             </CardContent>
           </Card>
           <Card>
@@ -170,10 +176,11 @@ export default function Admin() {
               </div>
               <div className="space-y-1">
                 <Label htmlFor="n-cert">Certificações exigidas</Label>
-                <Input id="n-cert" placeholder="nr10, nr35, credenciamento_bombeiros" value={nova.certificacoes} onChange={(e) => setNova({ ...nova, certificacoes: e.target.value })} />
+                <Input id="n-cert" placeholder="nr10, nr35, credenciamento_bombeiros" aria-invalid={desconhecidas.length > 0} aria-describedby={desconhecidas.length ? "n-cert-erro" : undefined} value={nova.certificacoes} onChange={(e) => setNova({ ...nova, certificacoes: e.target.value })} />
                 <div className="flex flex-wrap gap-1">{["nr10", "nr35", "credenciamento_bombeiros", "seguro"].map((c) => <Badge key={c} variant="secondary" className="font-normal">{c}</Badge>)}</div>
+                {desconhecidas.length > 0 && <p id="n-cert-erro" className="text-xs text-destructive">Certificação desconhecida: {desconhecidas.join(", ")}. Use um dos tipos acima.</p>}
               </div>
-              <Button onClick={() => categoria.mutate({})} disabled={nova.nome.trim().length < 3 || nova.slug.length < 3}>Adicionar</Button>
+              <Button onClick={() => categoria.mutate({})} disabled={nova.nome.trim().length < 3 || nova.slug.length < 3 || desconhecidas.length > 0 || categoria.isPending}>Adicionar</Button>
             </CardContent>
           </Card>
         </TabsContent>
