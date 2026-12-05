@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CabecalhoPagina, Carregando, ErroCarga, EstadoVazio } from "@/components/Comuns";
 import { ROTULO_PAPEL, formatarReais } from "@/lib/formatos";
 import type { Membro, Papel } from "@/lib/tipos";
+import { lerValor } from "@/features/propostas/regras";
 import { atualizarCondominio, buscarCondominio, gerenciarMembro, meusCondominios, membrosCondominio, novoCodigoConvite } from "./api";
 
 /* Regras de compra editáveis pelo gestor. */
@@ -29,7 +30,7 @@ function Regras({ id, min, limite, gestor }: { id: string; min: number; limite: 
     setLim(String(limite));
   }, [min, limite]);
   const salvar = useMutation({
-    mutationFn: () => atualizarCondominio(id, { min_propostas: Number(minimo), limite_conselho: Number(lim.replace(",", ".")) }),
+    mutationFn: () => atualizarCondominio(id, { min_propostas: Number(minimo), limite_conselho: lerValor(lim) ?? 0 }),
     onSuccess: () => {
       toast.success("Regras atualizadas");
       cliente.invalidateQueries({ queryKey: ["condominio", id] });
@@ -37,7 +38,8 @@ function Regras({ id, min, limite, gestor }: { id: string; min: number; limite: 
     },
     onError: (e: Error) => toast.error(e.message),
   });
-  const valido = Number(minimo) >= 1 && Number(minimo) <= 10 && Number(lim.replace(",", ".")) >= 0;
+  /* Mínimo inteiro de 1 a 10. O limite vazio não vale 0 (mandaria toda compra ao conselho), e "1.000,50" é aceito (#29). */
+  const valido = Number.isInteger(Number(minimo)) && Number(minimo) >= 1 && Number(minimo) <= 10 && lerValor(lim) !== undefined;
   return (
     <Card>
       <CardHeader>
@@ -138,8 +140,13 @@ export default function CondominioDetalhe() {
 
   const copiar = async () => {
     if (!meu?.codigo_convite) return;
-    await navigator.clipboard?.writeText(meu.codigo_convite);
-    toast.success("Código copiado");
+    /* Sem a área de transferência (navegador antigo ou permissão negada), avisa em vez de dizer que copiou (#29). */
+    try {
+      await navigator.clipboard.writeText(meu.codigo_convite);
+      toast.success("Código copiado");
+    } catch {
+      toast.error("Não foi possível copiar. Selecione o código e copie à mão.");
+    }
   };
 
   return (
@@ -153,6 +160,12 @@ export default function CondominioDetalhe() {
           </Button>
         }
       />
+      {/* Sem os meus condomínios, a tela não sabe se quem vê é gestor e esconderia o convite e as ações: avisa e tenta de novo (#29). */}
+      {meus.error && (
+        <div className="mb-4">
+          <ErroCarga erro={meus.error} tentar={meus.refetch} />
+        </div>
+      )}
       <Tabs defaultValue={pendentes.length && gestor ? "membros" : "geral"}>
         <TabsList>
           <TabsTrigger value="geral">Visão geral</TabsTrigger>
