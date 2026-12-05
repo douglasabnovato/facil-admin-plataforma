@@ -109,6 +109,12 @@ export default function ListaDetalhe() {
         }
       />
 
+      {/* Sem os condomínios, a tela não sabe o papel de quem vê e esconderia as ações: avisa e tenta de novo (#29). */}
+      {conds.error && (
+        <div className="mb-4">
+          <ErroCarga erro={conds.error} tentar={conds.refetch} />
+        </div>
+      )}
       {lista.status === "sugestao" && (
         <p className="mb-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
           {gestor ? "Sugestão de um morador: revise, edite se precisar e publique." : "Sugestão enviada. O síndico revisa e decide se publica."}
@@ -152,7 +158,7 @@ export default function ListaDetalhe() {
             {publicada && decide && (
               <p className="mt-4 flex items-center gap-2 rounded-md bg-secondary p-3 text-sm text-secondary-foreground">
                 <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {compat.data ?? "…"} fornecedor(es) compatível(is) com esta lista.
+                {compat.error ? "Não foi possível contar os fornecedores compatíveis." : `${compat.data ?? "…"} fornecedor(es) compatível(is) com esta lista.`}
               </p>
             )}
           </CardContent>
