@@ -43,7 +43,7 @@ function Votacao({ c }: { c: MinhaContratacao }) {
       <CardContent className="space-y-4">
         <div className="space-y-1">
           <div className="flex justify-between text-sm"><span>{c.votos_sim} a favor</span><span>{c.votos_nao} contra</span></div>
-          <Progress value={(100 * c.votos_sim) / Math.max(1, necessarios)} aria-label="Votos a favor" />
+          <Progress value={(100 * c.votos_sim) / Math.max(1, necessarios)} getValueLabel={() => `${c.votos_sim} de ${necessarios} votos necessários`} aria-label="Votos a favor" />
         </div>
         {votos.error && <ErroCarga erro={votos.error} tentar={votos.refetch} />}
         {votos.data && votos.data.some((v) => v.comentario) && (
