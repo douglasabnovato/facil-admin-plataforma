@@ -5,10 +5,11 @@
  * Não depende do Supabase publicado (#2).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axe from "axe-core";
 import { Route, Routes } from "react-router-dom";
 import type { Comparativo, PropostaComparativo } from "@/lib/tipos";
+import { Progress } from "@/components/ui/progress";
 import { montar } from "./apoio";
 
 const api = vi.hoisted(() => ({
@@ -94,6 +95,10 @@ describe("comparativo de propostas", () => {
     expect(screen.getByText(/de/, { selector: "p.text-sm" })).toHaveTextContent("10/12/2026");
     const barra = screen.getByRole("progressbar", { name: "Propostas recebidas" });
     expect(Number(barra.getAttribute("aria-valuenow"))).toBeCloseTo(66.67, 1);
+    // O leitor de tela ouve o mesmo que a tela mostra, e o desenho da barra acompanha o valor (R19 da #79).
+    expect(barra).toHaveAttribute("aria-valuetext", "2 de 3 propostas");
+    const desenho = (barra.firstElementChild as HTMLElement).style.transform;
+    expect(Number(desenho.match(/translateX\(-([\d.]+)%\)/)?.[1])).toBeCloseTo(33.33, 1);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Escolher" })).not.toBeInTheDocument();
   });
@@ -103,6 +108,30 @@ describe("comparativo de propostas", () => {
     abrir();
     const barra = await screen.findByRole("progressbar", { name: "Propostas recebidas" });
     expect(barra).toHaveAttribute("aria-valuenow", "100");
+    expect((barra.firstElementChild as HTMLElement).style.transform).toBe("translateX(-0%)");
+  });
+
+  it("com mínimo 0, a barra segue com um valor válido em vez de NaN ou infinito", async () => {
+    api.comparativo.mockResolvedValue({ ...bloqueado, recebidas: 0, minimo: 0 });
+    const { unmount } = abrir();
+    expect(await screen.findByRole("progressbar", { name: "Propostas recebidas" })).toHaveAttribute("aria-valuenow", "0");
+    unmount();
+    api.comparativo.mockResolvedValue({ ...bloqueado, recebidas: 2, minimo: 0 });
+    abrir();
+    expect(await screen.findByRole("progressbar", { name: "Propostas recebidas" })).toHaveAttribute("aria-valuenow", "100");
+  });
+});
+
+/* O componente da barra, usado no comparativo e na votação do conselho. */
+describe("barra de progresso", () => {
+  it.each([[-5, "0"], [150, "100"], [Number.NaN, "0"], [40, "40"]])("o valor %s vira %s", (valor, esperado) => {
+    render(<Progress value={valor} aria-label="Barra" />);
+    expect(screen.getByRole("progressbar", { name: "Barra" })).toHaveAttribute("aria-valuenow", esperado);
+  });
+
+  it("sem valor, fica indeterminada", () => {
+    render(<Progress aria-label="Barra" />);
+    expect(screen.getByRole("progressbar", { name: "Barra" })).not.toHaveAttribute("aria-valuenow");
   });
 
   it("mostra as propostas lado a lado, com o menor preço, a nota e as condições", async () => {

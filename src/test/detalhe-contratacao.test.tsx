@@ -91,6 +91,22 @@ describe("detalhe da contratação", () => {
     expect(api.minhasContratacoes).toHaveBeenCalledTimes(1);
   });
 
+  it("a barra de votos diz o progresso ao leitor de tela e não passa de 100 (R19 da #79)", async () => {
+    // 1 de 2 votos necessários (3 conselheiros): metade.
+    api.minhasContratacoes.mockResolvedValue([contratacao]);
+    const { unmount } = abrir();
+    const barra = await screen.findByRole("progressbar", { name: "Votos a favor" });
+    expect(barra).toHaveAttribute("aria-valuenow", "50");
+    expect(barra).toHaveAttribute("aria-valuetext", "1 de 2 votos necessários");
+    unmount();
+    // Mais votos "sim" que o necessário (conselheiros que saíram depois de votar): a barra para em 100.
+    api.minhasContratacoes.mockResolvedValue([{ ...contratacao, votos_sim: 3, conselheiros: 2 }]);
+    abrir();
+    const cheia = await screen.findByRole("progressbar", { name: "Votos a favor" });
+    expect(cheia).toHaveAttribute("aria-valuenow", "100");
+    expect(cheia).toHaveAttribute("aria-valuetext", "3 de 2 votos necessários");
+  });
+
   it("avisa quando o voto falha", async () => {
     api.minhasContratacoes.mockResolvedValue([contratacao]);
     api.votar.mockRejectedValue(new Error("A votação já foi encerrada."));
