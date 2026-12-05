@@ -1,6 +1,6 @@
 /*
  * detalhe-lista.test.tsx — a tela de detalhe da lista com a API simulada (#29): carregamento, erro com
- * "Tentar de novo", lista inexistente, falha dos condomínios e da contagem de compatíveis, ações por papel,
+ * "Tentar de novo", lista inexistente, falha dos condomínios, da contratação e da contagem de compatíveis, ações por papel,
  * falha de publicar e de cancelar e axe com dados. O comparativo tem tela própria na #29 e entra aqui
  * só como marcador. Não depende do Supabase publicado (#2).
  */
@@ -183,6 +183,19 @@ describe("detalhe da lista", () => {
     expect(api.cadeia).toHaveBeenCalledWith("from", "contratacoes");
     expect(api.cadeia).toHaveBeenCalledWith("eq", "lista_id", "l1");
     expect(api.cadeia).toHaveBeenCalledWith("not", "status", "in", "(recusada,cancelada)");
+  });
+
+  it("avisa quando a consulta da contratação falha e tenta de novo, em vez de esconder o atalho", async () => {
+    api.buscarLista.mockResolvedValue({ lista: aberta, itens });
+    api.contratacao.mockResolvedValueOnce({ data: null, error: { message: "permission denied" } })
+      .mockResolvedValue({ data: { id: "k1", status: "aprovada" }, error: null });
+    abrir();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível ver a contratação desta lista.");
+    expect(screen.queryByRole("link", { name: /Contratação/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByRole("link", { name: /Contratação/ })).toHaveAttribute("href", "/contratacoes/k1");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(api.contratacao).toHaveBeenCalledTimes(2);
   });
 
   it("avisa quando a contagem de compatíveis falha, em vez de ficar em reticências", async () => {

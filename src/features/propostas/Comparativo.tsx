@@ -48,7 +48,7 @@ export function ComparativoLista({ listaId, escopo, statusLista }: { listaId: st
           <p className="text-sm">
             <strong>{c.recebidas}</strong> de <strong>{c.minimo}</strong> propostas recebidas. O comparativo abre quando chegar ao mínimo ou em {formatarData(c.prazo_propostas)} (fim do prazo).
           </p>
-          <Progress value={(100 * c.recebidas) / Math.max(1, c.minimo)} aria-label="Propostas recebidas" />
+          <Progress value={Math.min(100, (100 * c.recebidas) / Math.max(1, c.minimo))} aria-label="Propostas recebidas" />
           <p className="text-xs text-muted-foreground">Assim ninguém escolhe antes de ter opções para comparar.</p>
         </CardContent>
       </Card>

@@ -17,9 +17,10 @@ import { meusCondominios } from "@/features/organizacoes/api";
 import { buscarLista, cancelarLista, contarCompativeis, listarCategorias, publicarLista } from "./api";
 import { ComparativoLista } from "@/features/propostas/Comparativo";
 
-/* Contratação ativa da lista, se houver. */
+/* Contratação ativa da lista, se houver. A falha vira erro da consulta, para a tela avisar em vez de esconder o atalho (#29). */
 async function contratacaoDaLista(id: string): Promise<{ id: string; status: string } | null> {
-  const { data } = await supabase.from("contratacoes").select("id, status").eq("lista_id", id).not("status", "in", "(recusada,cancelada)").maybeSingle();
+  const { data, error } = await supabase.from("contratacoes").select("id, status").eq("lista_id", id).not("status", "in", "(recusada,cancelada)").maybeSingle();
+  if (error) throw new Error("Não foi possível ver a contratação desta lista.");
   return data;
 }
 
@@ -119,6 +120,11 @@ export default function ListaDetalhe() {
         <p className="mb-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
           {gestor ? "Sugestão de um morador: revise, edite se precisar e publique." : "Sugestão enviada. O síndico revisa e decide se publica."}
         </p>
+      )}
+      {contr.error && (
+        <div className="mb-4">
+          <ErroCarga erro={contr.error} tentar={contr.refetch} />
+        </div>
       )}
       {contr.data && (
         <Link to={`/contratacoes/${contr.data.id}`} className="mb-4 flex items-center justify-between rounded-lg border border-success/40 bg-success/5 p-4 text-sm hover:bg-success/10">
