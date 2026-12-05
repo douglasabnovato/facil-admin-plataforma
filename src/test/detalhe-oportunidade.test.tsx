@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
 import { Route, Routes } from "react-router-dom";
+import { dataISO } from "@/lib/formatos";
 import type { OportunidadeDetalhe as Detalhe } from "@/lib/tipos";
 import { montar, perfilFornecedor } from "./apoio";
 
@@ -142,6 +143,47 @@ describe("detalhe da oportunidade", () => {
     expect(screen.getByLabelText("Valor por un (R$)")).toBeDisabled();
     expect(screen.queryByRole("button", { name: /proposta/ })).not.toBeInTheDocument();
   });
+
+  it("o prazo de propostas vale até o fim do dia: ontem bloqueia, hoje deixa enviar", async () => {
+    api.oportunidadeDetalhe.mockResolvedValue({ ...aberta, prazo_propostas: dataISO(-1) });
+    const { unmount } = abrir();
+    expect(await screen.findByText("Esta lista não recebe mais alterações de proposta.")).toBeInTheDocument();
+    unmount();
+    api.oportunidadeDetalhe.mockResolvedValue({ ...aberta, prazo_propostas: dataISO(0) });
+    abrir();
+    expect(await screen.findByRole("button", { name: "Enviar proposta" })).toBeInTheDocument();
+  });
+
+  it("envia a validade escolhida e não envia sem validade nem com prazo de execução 0", async () => {
+    api.oportunidadeDetalhe.mockResolvedValue(aberta);
+    api.enviarProposta.mockResolvedValue("p1");
+    abrir();
+    fireEvent.change(await screen.findByLabelText("Valor por un (R$)"), { target: { value: "10" } });
+    const enviar = screen.getByRole("button", { name: "Enviar proposta" });
+    fireEvent.change(screen.getByLabelText("Proposta válida até"), { target: { value: "" } });
+    expect(enviar).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Proposta válida até"), { target: { value: "2026-12-31" } });
+    fireEvent.change(screen.getByLabelText("Prazo de execução (dias)"), { target: { value: "0" } });
+    expect(enviar).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Prazo de execução (dias)"), { target: { value: "3" } });
+    fireEvent.click(enviar);
+    await waitFor(() => expect(api.enviarProposta).toHaveBeenCalledTimes(1));
+    expect(api.enviarProposta.mock.calls[0][0]).toMatchObject({ validade: "2026-12-31", prazo_execucao_dias: 3 });
+  });
+
+  it("carrega a validade e o prazo da proposta enviada", async () => {
+    api.oportunidadeDetalhe.mockResolvedValue(enviada);
+    abrir();
+    expect(await screen.findByLabelText("Proposta válida até")).toHaveValue("2026-12-30");
+    expect(screen.getByLabelText("Prazo de execução (dias)")).toHaveValue(5);
+  });
+
+  it("a proposta retirada pode ser enviada de novo", async () => {
+    api.oportunidadeDetalhe.mockResolvedValue({ ...enviada, minha_proposta: { ...enviada.minha_proposta!, status: "retirada" } });
+    abrir();
+    expect(await screen.findByRole("button", { name: "Enviar proposta" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Retirar proposta" })).not.toBeInTheDocument();
+  });
 });
 
 /* O jsdom não calcula cores: o contraste fica de fora aqui, como em acessibilidade.test.tsx (#28). */
@@ -170,6 +212,13 @@ describe("axe no detalhe da oportunidade", () => {
     abrir();
     await screen.findByRole("button", { name: "Retirar proposta" });
     expect(screen.getByRole("heading", { level: 2, name: "Sua proposta" })).toBeInTheDocument();
+    expect(await violacoes()).toEqual([]);
+  });
+
+  it("sem violações com a lista fechada e os campos desabilitados", async () => {
+    api.oportunidadeDetalhe.mockResolvedValue({ ...enviada, status: "contratada" });
+    abrir();
+    await screen.findByText("Esta lista não recebe mais alterações de proposta.");
     expect(await violacoes()).toEqual([]);
   });
 });
