@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   cancelarLista: vi.fn(),
   meusCondominios: vi.fn(),
   contratacao: vi.fn(),
+  cadeia: vi.fn(),
   toastErro: vi.fn(),
 }));
 
@@ -31,10 +32,31 @@ vi.mock("@/features/necessidades/api", async (original) => ({
   cancelarLista: api.cancelarLista,
 }));
 vi.mock("@/features/organizacoes/api", async (original) => ({ ...(await original<object>()), meusCondominios: api.meusCondominios }));
-/* A contratação ativa da lista vem direto do cliente: from().select().eq().not().maybeSingle(). */
+/* A contratação ativa da lista vem direto do cliente: from().select().eq().not().maybeSingle().
+ * Cada elo fica registrado em api.cadeia, para o teste conferir a tabela e os filtros. */
 vi.mock("@/lib/supabase", async (original) => ({
   ...(await original<object>()),
-  supabase: { from: () => ({ select: () => ({ eq: () => ({ not: () => ({ maybeSingle: api.contratacao }) }) }) }) },
+  supabase: {
+    from: (tabela: string) => {
+      api.cadeia("from", tabela);
+      return {
+        select: (colunas: string) => {
+          api.cadeia("select", colunas);
+          return {
+            eq: (coluna: string, valor: string) => {
+              api.cadeia("eq", coluna, valor);
+              return {
+                not: (campo: string, op: string, valores: string) => {
+                  api.cadeia("not", campo, op, valores);
+                  return { maybeSingle: api.contratacao };
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  },
 }));
 vi.mock("@/features/propostas/Comparativo", () => ({ ComparativoLista: () => <p>Comparativo da lista</p> }));
 vi.mock("sonner", async (original) => {
@@ -158,6 +180,9 @@ describe("detalhe da lista", () => {
     expect(await screen.findByRole("link", { name: /Contratação/ })).toHaveAttribute("href", "/contratacoes/k1");
     expect(screen.getByText("Comparativo da lista")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Publicar/ })).not.toBeInTheDocument();
+    expect(api.cadeia).toHaveBeenCalledWith("from", "contratacoes");
+    expect(api.cadeia).toHaveBeenCalledWith("eq", "lista_id", "l1");
+    expect(api.cadeia).toHaveBeenCalledWith("not", "status", "in", "(recusada,cancelada)");
   });
 
   it("avisa quando a contagem de compatíveis falha, em vez de ficar em reticências", async () => {
@@ -166,6 +191,68 @@ describe("detalhe da lista", () => {
     abrir();
     expect(await screen.findByText("Não foi possível contar os fornecedores compatíveis.")).toBeInTheDocument();
     expect(screen.queryByText(/…/)).not.toBeInTheDocument();
+  });
+
+  it("enquanto conta os compatíveis, mostra reticências e não o aviso de falha", async () => {
+    api.buscarLista.mockResolvedValue({ lista: aberta, itens });
+    api.contarCompativeis.mockReturnValue(new Promise(() => {}));
+    abrir();
+    expect(await screen.findByText("… fornecedor(es) compatível(is) com esta lista.")).toBeInTheDocument();
+    expect(screen.queryByText("Não foi possível contar os fornecedores compatíveis.")).not.toBeInTheDocument();
+  });
+});
+
+/* As regras de quem faz o quê na lista, uma por papel. O usuário dos testes é o u1 (perfilGestor). */
+describe("detalhe da lista: papéis", () => {
+  const unidade: Lista = { ...rascunho, escopo: "unidade", unidade: "Bloco A, 101" };
+
+  it("na lista de unidade, o autor publica, mesmo sendo morador", async () => {
+    api.buscarLista.mockResolvedValue({ lista: { ...unidade, criado_por: "u1" }, itens });
+    api.meusCondominios.mockResolvedValue([{ ...condominio, papel: "morador" }]);
+    abrir();
+    expect(await screen.findByRole("button", { name: /Publicar/ })).toBeInTheDocument();
+  });
+
+  it("na lista de unidade de outra pessoa, o síndico não publica nem edita", async () => {
+    api.buscarLista.mockResolvedValue({ lista: unidade, itens });
+    abrir();
+    expect(await screen.findByText("Elétrica")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Publicar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Editar" })).not.toBeInTheDocument();
+  });
+
+  it("o conselheiro vê os compatíveis e o comparativo da lista publicada, sem gerir", async () => {
+    api.buscarLista.mockResolvedValue({ lista: aberta, itens });
+    api.meusCondominios.mockResolvedValue([{ ...condominio, papel: "conselheiro" }]);
+    abrir();
+    expect(await screen.findByText("4 fornecedor(es) compatível(is) com esta lista.")).toBeInTheDocument();
+    expect(screen.getByText("Comparativo da lista")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Cancelar/ })).not.toBeInTheDocument();
+  });
+
+  it("o morador que sugeriu edita a própria sugestão e lê que o síndico decide", async () => {
+    api.buscarLista.mockResolvedValue({ lista: { ...rascunho, status: "sugestao", criado_por: "u1" }, itens });
+    api.meusCondominios.mockResolvedValue([{ ...condominio, papel: "morador" }]);
+    abrir();
+    expect(await screen.findByText("Sugestão enviada. O síndico revisa e decide se publica.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Editar" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Publicar/ })).not.toBeInTheDocument();
+  });
+
+  it("o síndico lê que a sugestão é de um morador e pode publicar", async () => {
+    api.buscarLista.mockResolvedValue({ lista: { ...rascunho, status: "sugestao" }, itens });
+    abrir();
+    expect(await screen.findByText("Sugestão de um morador: revise, edite se precisar e publique.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Publicar/ })).toBeInTheDocument();
+  });
+
+  it("a administradora gere a lista do condomínio como o síndico", async () => {
+    api.buscarLista.mockResolvedValue({ lista: rascunho, itens });
+    api.meusCondominios.mockResolvedValue([{ ...condominio, papel: "administradora" }]);
+    abrir();
+    expect(await screen.findByRole("button", { name: /Publicar/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Editar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Cancelar/ })).toBeInTheDocument();
   });
 });
 
