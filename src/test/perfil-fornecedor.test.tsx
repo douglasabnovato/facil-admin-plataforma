@@ -57,7 +57,7 @@ const documentos = [
   doc("d3", "seguro", "recusado", { observacao: "Apólice vencida." }),
 ];
 
-const abrir = () => montar(<PerfilFornecedor />, { perfil: perfilFornecedor });
+const abrir = (perfil = perfilFornecedor) => montar(<PerfilFornecedor />, { perfil });
 const botao = (nome: string | RegExp) => screen.getByRole("button", { name: nome });
 const escrever = (rotulo: string | RegExp, valor: string) => fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } });
 
@@ -104,8 +104,9 @@ describe("cadastro do fornecedor", () => {
   it("cadastro novo: traz o e-mail da conta, valida e cria com os dados certos", async () => {
     api.meuFornecedor.mockResolvedValue({ fornecedor: null, categorias: [] });
     api.salvarFornecedor.mockResolvedValue("f9");
-    abrir();
+    abrir({ ...perfilFornecedor, telefone: "(19) 99999-0000" });
     expect(await screen.findByLabelText("E-mail comercial")).toHaveValue("teste@exemplo.com");
+    expect(screen.getByLabelText("Telefone comercial")).toHaveValue("(19) 99999-0000");
     expect(screen.getByText("Depois de criar o cadastro, você envia os documentos aqui mesmo.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Documentos" })).not.toBeInTheDocument();
     expect(screen.queryByText("Verificado")).not.toBeInTheDocument();
@@ -128,7 +129,7 @@ describe("cadastro do fornecedor", () => {
     await waitFor(() => expect(api.salvarFornecedor).toHaveBeenCalledTimes(1));
     expect(api.salvarFornecedor.mock.calls[0][0]).toMatchObject({
       razao_social: "Lima Elétrica", documento: "12345678901", tipo: "servico", raio_km: 30, ativo: true,
-      email_contato: "teste@exemplo.com", cep: "13010-000", cidade: "Campinas", uf: "SP", categorias: ["k1"],
+      email_contato: "teste@exemplo.com", telefone: "(19) 99999-0000", cep: "13010-000", cidade: "Campinas", uf: "SP", categorias: ["k1"],
     });
     await waitFor(() => expect(api.toastOk).toHaveBeenCalledWith("Cadastro salvo"));
   });
@@ -200,6 +201,9 @@ describe("cadastro do fornecedor", () => {
     expect(api.salvarFornecedor.mock.calls[0][0]).toMatchObject({
       razao_social: "Lima Serviços Ltda", documento: "00000000000000", tipo: "ambos", raio_km: 50, ativo: false, categorias: ["k2"],
     });
+    // Sem coordenadas, segue null (o banco grava NULL); 0 poria a base no oceano e o raio não acharia lista (R19 da #82).
+    expect(api.salvarFornecedor.mock.calls[0][0].latitude).toBeNull();
+    expect(api.salvarFornecedor.mock.calls[0][0].longitude).toBeNull();
   });
 
   it("mostra quem ainda aguarda a verificação", async () => {
@@ -237,7 +241,24 @@ describe("certificações exigidas", () => {
     expect(screen.queryByText(/Suas categorias exigem/)).not.toBeInTheDocument();
   });
 
-  it("não acusa falta enquanto os documentos não carregaram ou falharam", async () => {
+  it("só cobra a certificação das categorias escolhidas (R19 da #82)", async () => {
+    api.meusDocumentos.mockResolvedValue([]);
+    abrir();
+    await screen.findByText("Nenhum documento enviado ainda.");
+    expect(screen.getByRole("checkbox", { name: "Pintura" })).toBeChecked();
+    expect(screen.queryByText(/Suas categorias exigem/)).not.toBeInTheDocument();
+  });
+
+  it("não acusa falta enquanto os documentos carregam (R19 da #82)", async () => {
+    api.meuFornecedor.mockResolvedValue({ fornecedor, categorias: ["k1"] });
+    api.meusDocumentos.mockReturnValue(new Promise(() => {}));
+    abrir();
+    await screen.findByRole("heading", { level: 2, name: "Documentos" });
+    expect(screen.getAllByRole("status").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Suas categorias exigem/)).not.toBeInTheDocument();
+  });
+
+  it("não acusa falta quando os documentos falharam", async () => {
     api.meuFornecedor.mockResolvedValue({ fornecedor, categorias: ["k1"] });
     api.meusDocumentos.mockRejectedValue(new Error("Falha nos documentos"));
     abrir();
