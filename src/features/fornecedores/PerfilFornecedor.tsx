@@ -43,19 +43,25 @@ function Documentos({ fornecedorId, exigidos }: { fornecedorId: string; exigidos
   const [tipo, setTipo] = useState<TipoDocumento>("cnpj");
   const [validade, setValidade] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
+  // Muda a cada envio para recriar o campo de arquivo: sem isso ele segue mostrando o arquivo já enviado.
+  const [campo, setCampo] = useState(0);
   const enviar = useMutation({
     mutationFn: () => enviarDocumento(fornecedorId, tipo, arquivo!, validade || null),
     onSuccess: () => {
       toast.success("Documento enviado para análise");
       setArquivo(null);
       setValidade("");
+      setCampo((n) => n + 1);
       cliente.invalidateQueries({ queryKey: ["documentos"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
   const remover = useMutation({
     mutationFn: removerDocumento,
-    onSuccess: () => cliente.invalidateQueries({ queryKey: ["documentos"] }),
+    onSuccess: () => {
+      toast.success("Documento removido");
+      cliente.invalidateQueries({ queryKey: ["documentos"] });
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   const abrir = async (d: Documento) => {
@@ -66,7 +72,8 @@ function Documentos({ fornecedorId, exigidos }: { fornecedorId: string; exigidos
     }
   };
   const aprovados = new Set((docs.data ?? []).filter((d) => d.status === "aprovado").map((d) => d.tipo));
-  const faltando = exigidos.filter((e) => !aprovados.has(e as TipoDocumento));
+  // Só avisa o que falta depois de ler os documentos: carregando ou com falha, não se sabe.
+  const faltando = docs.data ? exigidos.filter((e) => !aprovados.has(e as TipoDocumento)) : [];
 
   return (
     <Card>
@@ -94,14 +101,14 @@ function Documentos({ fornecedorId, exigidos }: { fornecedorId: string; exigidos
           </div>
           <div className="space-y-1 sm:col-span-2">
             <Label htmlFor="d-arquivo">Arquivo</Label>
-            <Input id="d-arquivo" type="file" accept=".pdf,image/*" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+            <Input key={campo} id="d-arquivo" type="file" accept=".pdf,image/*" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
           </div>
         </div>
         <Button onClick={() => enviar.mutate()} disabled={!arquivo || enviar.isPending}>
           <FileUp className="mr-2 h-4 w-4" aria-hidden="true" />{enviar.isPending ? "Enviando…" : "Enviar documento"}
         </Button>
         {docs.isLoading ? <Carregando /> : docs.error ? <ErroCarga erro={docs.error} tentar={docs.refetch} /> : (
-          <ul className="divide-y">
+          docs.data?.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum documento enviado ainda.</p> : <ul className="divide-y">
             {(docs.data ?? []).map((d) => (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <div>
@@ -115,7 +122,7 @@ function Documentos({ fornecedorId, exigidos }: { fornecedorId: string; exigidos
                   </Badge>
                   <Button variant="ghost" size="icon" onClick={() => abrir(d)} aria-label="Abrir arquivo"><ExternalLink className="h-4 w-4" /></Button>
                   {d.status === "em_analise" && (
-                    <Button variant="ghost" size="icon" onClick={() => remover.mutate(d)} aria-label="Remover documento"><Trash2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => remover.mutate(d)} disabled={remover.isPending} aria-label="Remover documento"><Trash2 className="h-4 w-4" /></Button>
                   )}
                 </div>
               </li>
