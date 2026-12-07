@@ -37,14 +37,15 @@ function Votacao({ c }: { c: MinhaContratacao }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Aprovação do conselho</CardTitle>
+        <CardTitle as="h2" className="text-lg">Aprovação do conselho</CardTitle>
         <CardDescription>Aprova com {necessarios} de {c.conselheiros} votos a favor (maioria simples). Empate não aprova.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-1">
           <div className="flex justify-between text-sm"><span>{c.votos_sim} a favor</span><span>{c.votos_nao} contra</span></div>
-          <Progress value={(100 * c.votos_sim) / Math.max(1, necessarios)} aria-label="Votos a favor" />
+          <Progress value={(100 * c.votos_sim) / Math.max(1, necessarios)} getValueLabel={() => `${c.votos_sim} de ${necessarios} votos necessários`} aria-label="Votos a favor" />
         </div>
+        {votos.error && <ErroCarga erro={votos.error} tentar={votos.refetch} />}
         {votos.data && votos.data.some((v) => v.comentario) && (
           <ul className="space-y-2">
             {votos.data.filter((v) => v.comentario).map((v, i) => (
@@ -80,7 +81,7 @@ function BlocoContatos({ id, lado }: { id: string; lado: "contratante" | "fornec
   const { condominio: c, responsaveis, fornecedor: f } = q.data;
   return (
     <Card>
-      <CardHeader><CardTitle className="text-lg">Contatos</CardTitle><CardDescription>Liberados porque a contratação foi aprovada.</CardDescription></CardHeader>
+      <CardHeader><CardTitle as="h2" className="text-lg">Contatos</CardTitle><CardDescription>Liberados porque a contratação foi aprovada.</CardDescription></CardHeader>
       <CardContent className="grid gap-6 sm:grid-cols-2">
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">{lado === "fornecedor" ? "Condomínio" : "Local do serviço"}</h3>
@@ -133,7 +134,7 @@ function Avaliar({ c }: { c: MinhaContratacao }) {
   });
   return (
     <Card>
-      <CardHeader><CardTitle className="text-lg">Avalie {c.lado === "fornecedor" ? "o condomínio" : "o fornecedor"}</CardTitle></CardHeader>
+      <CardHeader><CardTitle as="h2" className="text-lg">Avalie {c.lado === "fornecedor" ? "o condomínio" : "o fornecedor"}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <div role="radiogroup" aria-label="Nota" className="flex gap-1">
           {[1, 2, 3, 4, 5].map((n) => (

@@ -43,12 +43,12 @@ export function ComparativoLista({ listaId, escopo, statusLista }: { listaId: st
   if (!c.liberado) {
     return (
       <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Lock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />Comparativo</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2" className="flex items-center gap-2 text-lg"><Lock className="h-5 w-5 text-muted-foreground" aria-hidden="true" />Comparativo</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm">
             <strong>{c.recebidas}</strong> de <strong>{c.minimo}</strong> propostas recebidas. O comparativo abre quando chegar ao mínimo ou em {formatarData(c.prazo_propostas)} (fim do prazo).
           </p>
-          <Progress value={(100 * c.recebidas) / Math.max(1, c.minimo)} aria-label="Propostas recebidas" />
+          <Progress value={(100 * c.recebidas) / Math.max(1, c.minimo)} getValueLabel={() => `${c.recebidas} de ${c.minimo} propostas`} aria-label="Propostas recebidas" />
           <p className="text-xs text-muted-foreground">Assim ninguém escolhe antes de ter opções para comparar.</p>
         </CardContent>
       </Card>
@@ -87,7 +87,7 @@ export function ComparativoLista({ listaId, escopo, statusLista }: { listaId: st
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Comparativo · {c.propostas.length} proposta(s)</CardTitle>
+        <CardTitle as="h2" className="text-lg">Comparativo · {c.propostas.length} proposta(s)</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

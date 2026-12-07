@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CabecalhoPagina, Carregando, ErroCarga, EstadoVazio } from "@/components/Comuns";
 import { ROTULO_PAPEL, formatarReais } from "@/lib/formatos";
 import type { Membro, Papel } from "@/lib/tipos";
+import { lerValor } from "@/features/propostas/regras";
 import { atualizarCondominio, buscarCondominio, gerenciarMembro, meusCondominios, membrosCondominio, novoCodigoConvite } from "./api";
 
 /* Regras de compra editáveis pelo gestor. */
@@ -29,7 +30,7 @@ function Regras({ id, min, limite, gestor }: { id: string; min: number; limite: 
     setLim(String(limite));
   }, [min, limite]);
   const salvar = useMutation({
-    mutationFn: () => atualizarCondominio(id, { min_propostas: Number(minimo), limite_conselho: Number(lim.replace(",", ".")) }),
+    mutationFn: () => atualizarCondominio(id, { min_propostas: Number(minimo), limite_conselho: lerValor(lim) ?? 0 }),
     onSuccess: () => {
       toast.success("Regras atualizadas");
       cliente.invalidateQueries({ queryKey: ["condominio", id] });
@@ -37,11 +38,12 @@ function Regras({ id, min, limite, gestor }: { id: string; min: number; limite: 
     },
     onError: (e: Error) => toast.error(e.message),
   });
-  const valido = Number(minimo) >= 1 && Number(minimo) <= 10 && Number(lim.replace(",", ".")) >= 0;
+  /* Mínimo inteiro de 1 a 10. O limite vazio não vale 0 (mandaria toda compra ao conselho), e "1.000,50" é aceito (#29). */
+  const valido = Number.isInteger(Number(minimo)) && Number(minimo) >= 1 && Number(minimo) <= 10 && lerValor(lim) !== undefined;
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Regras de compra</CardTitle>
+        <CardTitle as="h2" className="text-lg">Regras de compra</CardTitle>
         <CardDescription>Valem para as listas do condomínio. Listas da unidade não passam pelo conselho.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -138,8 +140,13 @@ export default function CondominioDetalhe() {
 
   const copiar = async () => {
     if (!meu?.codigo_convite) return;
-    await navigator.clipboard?.writeText(meu.codigo_convite);
-    toast.success("Código copiado");
+    /* Sem a área de transferência (navegador antigo ou permissão negada), avisa em vez de dizer que copiou (#29). */
+    try {
+      await navigator.clipboard.writeText(meu.codigo_convite);
+      toast.success("Código copiado");
+    } catch {
+      toast.error("Não foi possível copiar. Selecione o código e copie à mão.");
+    }
   };
 
   return (
@@ -153,6 +160,12 @@ export default function CondominioDetalhe() {
           </Button>
         }
       />
+      {/* Sem os meus condomínios, a tela não sabe se quem vê é gestor e esconderia o convite e as ações: avisa e tenta de novo (#29). */}
+      {meus.error && (
+        <div className="mb-4">
+          <ErroCarga erro={meus.error} tentar={meus.refetch} />
+        </div>
+      )}
       <Tabs defaultValue={pendentes.length && gestor ? "membros" : "geral"}>
         <TabsList>
           <TabsTrigger value="geral">Visão geral</TabsTrigger>
@@ -162,7 +175,7 @@ export default function CondominioDetalhe() {
           <Regras id={c.id} min={c.min_propostas} limite={c.limite_conselho} gestor={gestor} />
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Convite</CardTitle>
+              <CardTitle as="h2" className="text-lg">Convite</CardTitle>
               <CardDescription>Moradores e conselheiros entram com o código e você aprova.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -192,14 +205,14 @@ export default function CondominioDetalhe() {
             <div className="space-y-6">
               {gestor && pendentes.length > 0 && (
                 <Card>
-                  <CardHeader><CardTitle className="text-lg">Pedidos de entrada</CardTitle></CardHeader>
+                  <CardHeader><CardTitle as="h2" className="text-lg">Pedidos de entrada</CardTitle></CardHeader>
                   <CardContent>
                     <ul className="divide-y">{pendentes.map((m) => <LinhaMembro key={m.user_id} m={m} condominio={id} gestor={gestor} />)}</ul>
                   </CardContent>
                 </Card>
               )}
               <Card>
-                <CardHeader><CardTitle className="text-lg">Membros ativos</CardTitle></CardHeader>
+                <CardHeader><CardTitle as="h2" className="text-lg">Membros ativos</CardTitle></CardHeader>
                 <CardContent>
                   {ativos.length ? (
                     <ul className="divide-y">{ativos.map((m) => <LinhaMembro key={m.user_id} m={m} condominio={id} gestor={gestor} />)}</ul>

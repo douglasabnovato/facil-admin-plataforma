@@ -17,9 +17,10 @@ import { meusCondominios } from "@/features/organizacoes/api";
 import { buscarLista, cancelarLista, contarCompativeis, listarCategorias, publicarLista } from "./api";
 import { ComparativoLista } from "@/features/propostas/Comparativo";
 
-/* Contratação ativa da lista, se houver. */
+/* Contratação ativa da lista, se houver. A falha vira erro da consulta, para a tela avisar em vez de esconder o atalho (#29). */
 async function contratacaoDaLista(id: string): Promise<{ id: string; status: string } | null> {
-  const { data } = await supabase.from("contratacoes").select("id, status").eq("lista_id", id).not("status", "in", "(recusada,cancelada)").maybeSingle();
+  const { data, error } = await supabase.from("contratacoes").select("id, status").eq("lista_id", id).not("status", "in", "(recusada,cancelada)").maybeSingle();
+  if (error) throw new Error("Não foi possível ver a contratação desta lista.");
   return data;
 }
 
@@ -109,10 +110,21 @@ export default function ListaDetalhe() {
         }
       />
 
+      {/* Sem os condomínios, a tela não sabe o papel de quem vê e esconderia as ações: avisa e tenta de novo (#29). */}
+      {conds.error && (
+        <div className="mb-4">
+          <ErroCarga erro={conds.error} tentar={conds.refetch} />
+        </div>
+      )}
       {lista.status === "sugestao" && (
         <p className="mb-4 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
           {gestor ? "Sugestão de um morador: revise, edite se precisar e publique." : "Sugestão enviada. O síndico revisa e decide se publica."}
         </p>
+      )}
+      {contr.error && (
+        <div className="mb-4">
+          <ErroCarga erro={contr.error} tentar={contr.refetch} />
+        </div>
       )}
       {contr.data && (
         <Link to={`/contratacoes/${contr.data.id}`} className="mb-4 flex items-center justify-between rounded-lg border border-success/40 bg-success/5 p-4 text-sm hover:bg-success/10">
@@ -123,7 +135,7 @@ export default function ListaDetalhe() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="text-lg">Itens ({itens.length})</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">Itens ({itens.length})</CardTitle></CardHeader>
           <CardContent>
             {lista.descricao && <p className="mb-4 whitespace-pre-line text-sm text-muted-foreground">{lista.descricao}</p>}
             <ul className="divide-y">
@@ -142,7 +154,7 @@ export default function ListaDetalhe() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="text-lg">Prazos</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">Prazos</CardTitle></CardHeader>
           <CardContent>
             <dl className="grid grid-cols-2 gap-2 text-sm">
               <dt className="text-muted-foreground">Publicada em</dt><dd>{formatarData(lista.publicada_em)}</dd>
@@ -152,7 +164,7 @@ export default function ListaDetalhe() {
             {publicada && decide && (
               <p className="mt-4 flex items-center gap-2 rounded-md bg-secondary p-3 text-sm text-secondary-foreground">
                 <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {compat.data ?? "…"} fornecedor(es) compatível(is) com esta lista.
+                {compat.error ? "Não foi possível contar os fornecedores compatíveis." : `${compat.data ?? "…"} fornecedor(es) compatível(is) com esta lista.`}
               </p>
             )}
           </CardContent>

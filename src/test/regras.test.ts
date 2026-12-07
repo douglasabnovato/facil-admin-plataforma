@@ -37,6 +37,13 @@ describe("proposta", () => {
   it("lê valores em formato brasileiro", () => {
     expect(lerValor("1.234,56")).toBe(1234.56);
     expect(lerValor("99.9")).toBe(99.9);
+    // Sem vírgula, grupos de 3 dígitos depois do ponto são milhar (R19 da #81).
+    expect(lerValor("1.000")).toBe(1000);
+    expect(lerValor("1.000.000")).toBe(1000000);
+    expect(lerValor("12.500")).toBe(12500);
+    expect(lerValor("0.500")).toBe(0.5);
+    expect(lerValor("1.50")).toBe(1.5);
+    expect(lerValor("1000.5")).toBe(1000.5);
     expect(lerValor("")).toBeUndefined();
     expect(lerValor("-3")).toBeUndefined();
   });
