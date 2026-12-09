@@ -192,6 +192,8 @@ const telas: Array<[string, string, object, string, Troca?]> = [
   ["meu cadastro de fornecedor", "/fornecedor", perfilFornecedor, "Meu cadastro de fornecedor"],
   ["contratações com erro de carga", "/contratacoes", perfilGestor, "Falha simulada do banco", { minhas_contratacoes: "erro" }],
   ["necessidades vazias", "/listas", perfilGestor, "Nenhuma lista aqui.", { minhas_listas: [] }],
+  /* O selo vermelho (contratação recusada pelo conselho) não aparecia em nenhum caso (R19 UX/UI #89) */
+  ["contratações com uma recusada", "/contratacoes", perfilGestor, "Recusada pelo conselho", { minhas_contratacoes: [{ ...contratacao, status: "recusada", pode_votar: false }] }],
   /* Telas de detalhe (#87): a lista aberta traz o comparativo das propostas */
   ["detalhe da lista, com o comparativo", "/listas/l1", perfilGestor, "Comparativo · 3 proposta(s)"],
   ["detalhe da contratação, com a votação", "/contratacoes/k1", perfilGestor, "Preço justo"],
