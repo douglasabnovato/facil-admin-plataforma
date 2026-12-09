@@ -210,6 +210,26 @@ mc3 = um(f"SELECT votos_sim || '|' || conselheiros FROM minhas_contratacoes() WH
 ok(mc3 == "1|2", f"a listagem mostra o mesmo 1 de 2 que a votação usa ({mc3})")
 q(f"SELECT gerenciar_membro('{cond}', '{U['bruno']}', 'papel', 'conselheiro')", "ana")
 
+# As 3 condições da junção dos votos, cada uma com o seu caso (R19 QA #90): papel, status ativo e condomínio, no sim e no não
+def mc3_():
+    return um(f"SELECT votos_sim || '|' || votos_nao || '|' || conselheiros FROM minhas_contratacoes() WHERE id = '{ct3}'", "ana")
+ok(mc3_() == "2|0|3", f"Bruno de volta ao conselho: o voto dele volta a contar ({mc3_()})")
+q(f"UPDATE membros SET status = 'recusado' WHERE condominio_id = '{cond}' AND user_id = '{U['bruno']}'")
+ok(mc3_() == "1|0|2", f"conselheiro que não está ativo não conta no sim ({mc3_()})")
+q(f"UPDATE membros SET status = 'ativo' WHERE condominio_id = '{cond}' AND user_id = '{U['bruno']}'")
+cond2 = um("SELECT criar_condominio(" + lit({"nome": "Edifício Acácias", "cep": "36015-000", "bairro": "Centro", "cidade": "Juiz de Fora",
+           "uf": "MG", "latitude": -21.7600, "longitude": -43.3450, "unidades": 12, "logradouro": "Rua Marechal", "numero": "20"}) + ")", "ze")
+q(f"INSERT INTO membros (condominio_id, user_id, papel, status) VALUES ('{cond2}', '{U['eva']}', 'conselheiro', 'ativo')")
+q(f"INSERT INTO aprovacoes (contratacao_id, user_id, aprova) VALUES ('{ct3}', '{U['eva']}', false)")
+ok(mc3_() == "2|0|3", f"não de quem é conselheiro de outro condomínio não conta ({mc3_()})")
+
+# O "hoje" de Brasília em toda função que usa current_date (R19 QA #91): fuso errado ou função sem o ALTER falham aqui
+fz = "FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prosrc ILIKE '%current_date%'"
+ok(int(um(f"SELECT count(*) {fz}") or 0) >= 7, "as 7 funções com current_date estão no catálogo (o teste abaixo não fica vazio)")
+sem = um(f"SELECT count(*) || ':' || coalesce(string_agg(p.proname, ',' ORDER BY p.proname), '') {fz} AND NOT coalesce("
+         "lower(array_to_string(p.proconfig, ',')) LIKE '%timezone=america/sao_paulo%', false)")
+ok(sem == "0:", f"todas rodam no fuso America/Sao_Paulo (sem o fuso: {sem})")
+
 # Proteções gerais
 e = q(f"INSERT INTO listas (condominio_id, criado_por, escopo, titulo) VALUES ('{cond}', '{U['eva']}', 'condominio', 'x')", "eva", erro=True)
 ok("row-level security" in e, "insert direto em listas bloqueado")
