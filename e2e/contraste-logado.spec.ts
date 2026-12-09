@@ -180,7 +180,7 @@ async function simularSupabase(page: Page, perfil: object, semDado: string[], tr
  * 1 estado vazio (R19 UX/UI #86). Os pares do próprio --destructive (selo e contador de não lidas) ficam no
  * src/test/contraste.test.ts: aqui o axe aprovou o contador de 1 dígito mesmo com o vermelho clareado.
  */
-const telas: Array<[string, string, object, string, Troca?]> = [
+const telas: Array<[string, string, object, string, Troca?, string?]> = [
   ["painel do gestor", "/", perfilGestor, "Aprovações esperando o seu voto"],
   ["painel do fornecedor", "/", perfilFornecedor, "Complete o seu cadastro de fornecedor"],
   ["condomínios", "/condominios", perfilGestor, "Edifício Aroeira"],
@@ -200,13 +200,17 @@ const telas: Array<[string, string, object, string, Troca?]> = [
   ["detalhe da oportunidade", "/oportunidades/l1", perfilFornecedor, "Exige NR-10 (elétrica) aprovado"],
   ["detalhe do condomínio", "/condominios/c1", perfilGestor, "Rua das Flores, 10 · Cambuí · Campinas/SP"],
   ["administração, com a fila de documentos", "/admin", perfilAdmin, "NR-10 (elétrica) · Lima Serviços"],
+  /* As outras 2 abas da administração, abertas pelo clique (R19 QA #89, sev 2): o texto só existe dentro de cada aba */
+  ["administração, aba Fornecedores", "/admin", perfilAdmin, "raio 20 km", undefined, "Fornecedores"],
+  ["administração, aba Categorias", "/admin", perfilAdmin, "exige nr10", undefined, "Categorias"],
 ];
 
-for (const [nome, rota, perfil, texto, troca] of telas) {
+for (const [nome, rota, perfil, texto, troca, aba] of telas) {
   test(`${nome}: contraste de cor sem violações no navegador`, async ({ page }) => {
     const semDado: string[] = [];
     await simularSupabase(page, perfil, semDado, troca);
     await page.goto(rota);
+    if (aba) await page.getByRole("tab", { name: new RegExp(`^${aba}`) }).click();
     await expect(page.getByText(texto).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Notificações, 3 não lidas" })).toBeVisible();
     const resultado = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
