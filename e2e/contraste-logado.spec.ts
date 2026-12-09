@@ -35,6 +35,14 @@ const contratacao = {
   valor_total: 6200, status: "aguardando_aprovacao", exige_conselho: true, votos_sim: 1, votos_nao: 0, conselheiros: 3,
   meu_voto: null, lado: "contratante", pode_votar: true, pode_gerir: true, ja_avaliei: false, created_at: "2026-11-05",
 };
+const proposta = {
+  id: "p1", lista_id: "l1", titulo: "Manutenção elétrica", bairro: "Cambuí", cidade: "Campinas", uf: "SP", status: "escolhida",
+  valor_total: 3200, prazo_execucao_dias: 5, validade: "2026-12-10", status_lista: "contratada", contratacao_id: "k1",
+  status_contratacao: "aguardando_aprovacao", updated_at: "2026-11-05",
+};
+const notificacao = {
+  id: "n1", tipo: "proposta", titulo: "Nova proposta em Manutenção elétrica", link: "/listas/l1", lida: false, created_at: "2026-11-05T10:00:00Z",
+};
 const painel = {
   contratante: { condominios: 1, listas_abertas: 1, sugestoes: 0, propostas_30d: 2, aprovacoes_pendentes: 1, em_andamento: 0, membros_pendentes: 1 },
   fornecedor: null,
@@ -48,7 +56,18 @@ const rpcs: Record<string, unknown> = {
   minhas_listas: [lista, { ...lista, id: "l2", titulo: "Limpeza da caixa d'água", status: "contratada" }],
   oportunidades: [oportunidade, { ...oportunidade, lista_id: "l3", titulo: "Pintura da fachada", minha_proposta: "enviada" }],
   minhas_contratacoes: [contratacao, { ...contratacao, id: "k2", status: "concluida", pode_votar: false }],
+  minhas_propostas: [proposta],
 };
+
+/* Respostas das tabelas lidas direto (GET /rest/v1/<tabela>); no maybeSingle, volta a primeira linha. */
+const tabelas: Record<string, unknown[]> = {
+  fornecedores: [fornecedor],
+  administradoras: [{ id: "a1", nome: "Adm Central" }],
+  notificacoes: [notificacao, { ...notificacao, id: "n2", lida: true, titulo: "Contratação aprovada" }],
+};
+
+/* Troca de resposta de uma função num caso: um valor, ou "erro" para uma falha 500 do banco. */
+type Troca = Record<string, unknown>;
 
 /* Token no formato JWT, só para o supabase-js aceitar a sessão guardada; nenhum servidor o confere. */
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -58,7 +77,7 @@ const usuario = { id: "u1", aud: "authenticated", role: "authenticated", email: 
 const sessao = { access_token: token, refresh_token: "renovacao-ficticia", token_type: "bearer", expires_in: 3600, expires_at: expira, user: usuario };
 
 /* Responde o Supabase fictício; o que não tem dado próprio volta vazio e fica anotado em `semDado`. */
-async function simularSupabase(page: Page, perfil: object, semDado: string[]) {
+async function simularSupabase(page: Page, perfil: object, semDado: string[], troca: Troca = {}) {
   await page.addInitScript((s) => localStorage.setItem("sb-supabase-e2e-auth-token", s), JSON.stringify(sessao));
   await page.route(/fonts\.(googleapis|gstatic)\.com|gc\.zgo\.at|goatcounter\.com/, (rota) => rota.abort());
   await page.route(/supabase-e2e\.invalid/, async (rota: Route) => {
@@ -71,34 +90,54 @@ async function simularSupabase(page: Page, perfil: object, semDado: string[]) {
       rota.fulfill({ status: 200, contentType: "application/json", headers: { ...cors, ...headers }, body: JSON.stringify(corpo) });
     if (url.pathname === "/auth/v1/user") return json(usuario);
     if (url.pathname === "/rest/v1/perfis") return json(umObjeto ? perfil : [perfil]);
-    if (url.pathname === "/rest/v1/fornecedores") return json(umObjeto ? fornecedor : [fornecedor]);
     if (url.pathname === "/rest/v1/notificacoes" && req.method() === "HEAD") return rota.fulfill({ status: 200, headers: { "content-range": "*/3", ...cors }, body: "" });
     const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1];
+    if (rpc && troca[rpc] === "erro")
+      return rota.fulfill({ status: 500, contentType: "application/json", headers: cors, body: JSON.stringify({ message: "Falha simulada do banco" }) });
+    if (rpc && rpc in troca) return json(troca[rpc]);
     if (rpc && rpc in rpcs) return json(rpcs[rpc]);
+    const tabela = !rpc && url.pathname.startsWith("/rest/v1/") ? url.pathname.slice("/rest/v1/".length) : "";
+    if (tabela in tabelas) return json(umObjeto ? tabelas[tabela][0] : tabelas[tabela]);
     semDado.push(`${req.method()} ${url.pathname}`);
     return json(umObjeto ? null : [], { "content-range": "*/0" });
   });
 }
 
-const telas: Array<[string, string, object, string]> = [
+/*
+ * As 9 telas do menu dos 2 perfis, mais 1 erro de carga (texto sobre o fundo tingido de vermelho do ErroCarga) e
+ * 1 estado vazio (R19 UX/UI #86). Os pares do próprio --destructive (selo e contador de não lidas) ficam no
+ * src/test/contraste.test.ts: aqui o axe aprovou o contador de 1 dígito mesmo com o vermelho clareado.
+ */
+const telas: Array<[string, string, object, string, Troca?]> = [
   ["painel do gestor", "/", perfilGestor, "Aprovações esperando o seu voto"],
+  ["painel do fornecedor", "/", perfilFornecedor, "Complete o seu cadastro de fornecedor"],
+  ["condomínios", "/condominios", perfilGestor, "Edifício Aroeira"],
   ["necessidades", "/listas", perfilGestor, "Manutenção elétrica"],
   ["oportunidades", "/oportunidades", perfilFornecedor, "Pintura da fachada"],
+  ["minhas propostas", "/propostas", perfilFornecedor, "Manutenção elétrica"],
   ["contratações", "/contratacoes", perfilGestor, "Seu voto"],
+  ["notificações", "/notificacoes", perfilGestor, "Contratação aprovada"],
+  ["meu cadastro de fornecedor", "/fornecedor", perfilFornecedor, "Meu cadastro de fornecedor"],
+  ["contratações com erro de carga", "/contratacoes", perfilGestor, "Falha simulada do banco", { minhas_contratacoes: "erro" }],
+  ["necessidades vazias", "/listas", perfilGestor, "Nenhuma lista aqui.", { minhas_listas: [] }],
 ];
 
-for (const [nome, rota, perfil, texto] of telas) {
+for (const [nome, rota, perfil, texto, troca] of telas) {
   test(`${nome}: contraste de cor sem violações no navegador`, async ({ page }) => {
     const semDado: string[] = [];
-    await simularSupabase(page, perfil, semDado);
+    await simularSupabase(page, perfil, semDado, troca);
     await page.goto(rota);
     await expect(page.getByText(texto).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Notificações, 3 não lidas" })).toBeVisible();
     const resultado = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
     const achados = resultado.violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(" ")}: ${n.any[0]?.message ?? v.id}`));
     expect(achados, `chamadas sem dado próprio: ${semDado.join(", ") || "nenhuma"}`).toEqual([]);
-    /* A regra precisa ter conferido texto de verdade, e não uma tela vazia */
-    expect(resultado.passes.find((p) => p.id === "color-contrast")?.nodes.length ?? 0).toBeGreaterThan(10);
+    /* A regra precisa ter conferido a tela de verdade: o próprio texto esperado e mais que o menu sozinho */
+    const conferidos = resultado.passes.find((p) => p.id === "color-contrast")?.nodes ?? [];
+    /* O texto vem da página pelo seletor de cada elemento: o html que o axe devolve vem encurtado (ícones SVG) */
+    const textos = await page.evaluate((seletores) => seletores.map((s) => document.querySelector(s)?.textContent ?? ""), conferidos.map((n) => String(n.target[0])));
+    expect(textos.some((x) => x.includes(texto)), `a regra não conferiu "${texto}"`).toBe(true);
+    expect(conferidos.length).toBeGreaterThan(5);
   });
 }
 
