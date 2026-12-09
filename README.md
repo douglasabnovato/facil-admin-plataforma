@@ -4,6 +4,15 @@
 
 **Problema e público:** síndicos e administradoras precisam pedir, comparar e aprovar serviços com prestação de contas; fornecedores de facilities precisam achar essas demandas na sua região.
 
+## Telas da demonstração
+
+A [`/demonstracao`](https://facil-admin-plataforma.vercel.app/demonstracao) funciona sem login e sem banco, só com dados fictícios. Capturas de 09/12/2026, feitas no build da branch de integração da sprint (#64).
+
+<p>
+  <img src="assets/demonstracao-computador.png" width="640" alt="Demonstração no computador. Aviso de dados fictícios no topo. A necessidade &quot;Manutenção elétrica e limpeza&quot; do Condomínio Exemplo, recebendo propostas. Três propostas comparáveis ordenadas por aderência: Fornecedor A, R$ 4.200,00 em 10 dias, aderência 91; Fornecedor B, R$ 3.800,00 em 20 dias, 74; Fornecedor C, R$ 5.600,00 em 7 dias, 62. O Fornecedor C está escolhido, e a decisão diz que R$ 5.600,00 passa do limite de R$ 5.000,00 e o conselho vota antes da contratação.">
+  <img src="assets/demonstracao-celular.png" width="240" alt="Demonstração no celular, 375 pixels de largura. Aviso de dados fictícios, o título &quot;Compare propostas e escolha sem favorecimento&quot;, a necessidade do Condomínio Exemplo com o selo &quot;Recebendo propostas&quot;, o campo &quot;Ordenar por&quot; e o início da proposta do Fornecedor A.">
+</p>
+
 ## Estado e próximos passos (ciclo de 16/11/2026)
 
 Site publicado: https://facil-admin-plataforma.vercel.app (`/demonstracao` responde 200 em 18/11/2026, com o código da `main`). Login e cadastro não funcionam enquanto o backend estiver fora do ar (#2). Critérios: **8 de 12 atendidos, Finalizado: não**, em [docs/MVP.md](docs/MVP.md): no site, o LCP da `/demonstracao` ficou em 1,56 s e o do `/entrar` em 3,13 s (meta: 2,5 s); a correção do login é de código (#58) e espera o merge na `main`.
