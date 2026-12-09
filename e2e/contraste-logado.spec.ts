@@ -64,6 +64,18 @@ const tabelas: Record<string, unknown[]> = {
   fornecedores: [fornecedor],
   administradoras: [{ id: "a1", nome: "Adm Central" }],
   notificacoes: [notificacao, { ...notificacao, id: "n2", lida: true, titulo: "Contratação aprovada" }],
+  /* Cadastro do fornecedor, como em src/test/perfil-fornecedor.test.tsx: os 3 selos de documento (aprovado, em análise e recusado) */
+  categorias: [
+    { id: "k1", slug: "eletrica", nome: "Elétrica predial", grupo: "servico", certificacoes: ["nr10"], ativo: true },
+    { id: "k2", slug: "pintura", nome: "Pintura", grupo: "servico", certificacoes: [], ativo: true },
+    { id: "k3", slug: "limpeza", nome: "Produtos de limpeza", grupo: "produto", certificacoes: [], ativo: true },
+  ],
+  fornecedor_categorias: [{ categoria_id: "k1" }, { categoria_id: "k2" }],
+  documentos: [
+    { id: "d1", fornecedor_id: "f1", tipo: "cnpj", arquivo_path: "f1/d1.pdf", validade: "2027-06-30", status: "aprovado", observacao: null, created_at: "2026-11-20" },
+    { id: "d2", fornecedor_id: "f1", tipo: "nr10", arquivo_path: "f1/d2.pdf", validade: null, status: "em_analise", observacao: null, created_at: "2026-11-20" },
+    { id: "d3", fornecedor_id: "f1", tipo: "seguro", arquivo_path: "f1/d3.pdf", validade: null, status: "recusado", observacao: "Apólice vencida.", created_at: "2026-11-20" },
+  ],
 };
 
 /* Troca de resposta de uma função num caso: um valor, ou "erro" para uma falha 500 do banco. */
@@ -130,6 +142,8 @@ for (const [nome, rota, perfil, texto, troca] of telas) {
     await expect(page.getByText(texto).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Notificações, 3 não lidas" })).toBeVisible();
     const resultado = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+    /* Toda chamada ao Supabase teve dado próprio: nenhuma parte da tela ficou vazia por falta de simulação (R19 QA #86) */
+    expect(semDado).toEqual([]);
     const achados = resultado.violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(" ")}: ${n.any[0]?.message ?? v.id}`));
     expect(achados, `chamadas sem dado próprio: ${semDado.join(", ") || "nenhuma"}`).toEqual([]);
     /* A regra precisa ter conferido a tela de verdade: o próprio texto esperado e mais que o menu sozinho */
