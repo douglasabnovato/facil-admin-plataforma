@@ -195,6 +195,21 @@ ok(um(f"SELECT status FROM contratacoes WHERE id = '{ctu}'") == "aprovada", "lis
 c = json.loads(um(f"SELECT contatos_contratacao('{ctu}')", "fel"))
 ok(c["condominio"]["unidade"] == "Apto eva" and c["responsaveis"][0]["nome"] == "Eva", "contato da unidade é o condômino")
 
+# Voto de quem deixou o conselho (#80): a listagem conta os votos como a votação, só de conselheiros ativos
+lst3 = um("SELECT salvar_lista(" + lit({"condominio_id": cond, "escopo": "condominio", "titulo": "Limpeza do hall",
+          "itens": [{"categoria_id": cat["limpeza"], "descricao": "Limpeza do hall", "quantidade": 1}]}) + ")", "ana")
+q(f"SELECT publicar_lista('{lst3}')", "ana")
+p3 = um("SELECT enviar_proposta(" + lit({"lista_id": lst3, "prazo_execucao_dias": 3, "validade": "2027-01-31", "itens": [{"item_id": um(f"SELECT id FROM itens WHERE lista_id='{lst3}'"), "valor_unitario": 8000}]}) + ")", "gil")
+ct3 = um(f"SELECT escolher_proposta('{p3}')", "ana")
+ok(um(f"SELECT votar_contratacao('{ct3}', true)", "bruno") == "aguardando_aprovacao", "1 sim de 3: aguarda")
+q(f"SELECT gerenciar_membro('{cond}', '{U['bruno']}', 'papel', 'condomino')", "ana")
+mc3 = um(f"SELECT votos_sim || '|' || votos_nao || '|' || conselheiros FROM minhas_contratacoes() WHERE id = '{ct3}'", "ana")
+ok(mc3 == "0|0|2", f"voto de quem deixou o conselho não conta na listagem (sim|não|conselheiros = {mc3})")
+ok(um(f"SELECT votar_contratacao('{ct3}', true)", "carla") == "aguardando_aprovacao", "1 sim de 2 ativos: aguarda, sem contar o ex-conselheiro")
+mc3 = um(f"SELECT votos_sim || '|' || conselheiros FROM minhas_contratacoes() WHERE id = '{ct3}'", "ana")
+ok(mc3 == "1|2", f"a listagem mostra o mesmo 1 de 2 que a votação usa ({mc3})")
+q(f"SELECT gerenciar_membro('{cond}', '{U['bruno']}', 'papel', 'conselheiro')", "ana")
+
 # Proteções gerais
 e = q(f"INSERT INTO listas (condominio_id, criado_por, escopo, titulo) VALUES ('{cond}', '{U['eva']}', 'condominio', 'x')", "eva", erro=True)
 ok("row-level security" in e, "insert direto em listas bloqueado")
