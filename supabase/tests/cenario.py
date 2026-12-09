@@ -168,6 +168,20 @@ q(f"SELECT votar_contratacao('{ct2}', false)", "bruno")
 ok(um(f"SELECT votar_contratacao('{ct2}', false)", "carla") == "recusada", "2 contra de 3: recusada")
 ok(um(f"SELECT l.status || '|' || p.status FROM listas l, propostas p WHERE l.id = '{lst2}' AND p.id = '{p2}'") == "aberta|enviada", "lista volta a aberta")
 
+# Prazo e fuso (#77): a mesma proposta, no mesmo instante, não pode depender do fuso da sessão.
+# Kiritimati (UTC+14) e Pago Pago (UTC-11) estão a 25 h: o current_date de cada uma é sempre um dia diferente.
+# O prazo é o "hoje" de Pago Pago: com o current_date da sessão, uma aceita e a outra recusa.
+lst4 = um("SELECT salvar_lista(" + lit({"condominio_id": cond, "escopo": "condominio", "titulo": "Limpeza da garagem",
+          "itens": [{"categoria_id": cat["limpeza"], "descricao": "Lavagem da garagem", "quantidade": 1}]}) + ")", "ana")
+q(f"SELECT publicar_lista('{lst4}')", "ana")
+q(f"UPDATE listas SET prazo_propostas = (now() AT TIME ZONE 'Pacific/Pago_Pago')::date WHERE id = '{lst4}'")
+i4 = um(f"SELECT id FROM itens WHERE lista_id = '{lst4}'")
+def prop4(k, fuso):
+    return q(f"SET TIME ZONE '{fuso}'; SELECT enviar_proposta(" + lit({"lista_id": lst4, "prazo_execucao_dias": 2, "validade": "2027-01-31",
+             "itens": [{"item_id": i4, "valor_unitario": 300}]}) + ")", k, erro=True)
+e_kir, e_pago = prop4("gil", "Pacific/Kiritimati"), prop4("jo", "Pacific/Pago_Pago")
+ok(e_kir == e_pago, f"prazo no fuso de Brasília, igual em qualquer sessão (UTC+14: '{e_kir}' · UTC-11: '{e_pago}')")
+
 # Lista da unidade (condômino)
 lu = um("SELECT salvar_lista(" + lit({"condominio_id": cond, "escopo": "unidade", "titulo": "Chuveiro e tomadas",
         "itens": [{"categoria_id": cat["eletrica"], "descricao": "Trocar 4 tomadas", "quantidade": 4}]}) + ")", "eva")
