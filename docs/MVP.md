@@ -57,7 +57,7 @@ Plano do ciclo de 04/12/2026 (método de evolução sem o responsável). Só ent
 - [x] #29, a tela de detalhe da lista: testes de falha e axe (05/12). O teste achou 2 defeitos, corrigidos no mesmo PR: a falha dos condomínios escondia as ações sem aviso, e a falha da contagem de compatíveis ficava em reticências.
 
 **Próximos, sem o responsável:**
-- #87: o contraste das telas de detalhe no navegador.
+- Os itens desta lista ficaram prontos em 09/12/2026 na branch da sprint (#28, #64 e #87). As outras issues abertas estão no painel (#61).
 
 **Com o responsável (o que falta para 12 de 12):**
 - 3 e 9: o backend publicado e o print do RLS (#2).
@@ -68,6 +68,7 @@ Plano do ciclo de 04/12/2026 (método de evolução sem o responsável). Só ent
 
 Tabelas e revisões anteriores, mantidas como registro. O estado vale só na tabela do topo.
 
+- 09/12/2026: o contraste das telas de detalhe também passou a ser conferido no navegador (#87): a lista com o comparativo, a contratação com a votação, a oportunidade, o condomínio e a administração, sem violações. Sem mudança de critério: segue 8 de 12.
 - 09/12/2026: o README mostra as telas da demonstração, no computador e no celular, com texto alternativo e a data (#64). Sem mudança de critério: segue 8 de 12.
 - 09/12/2026: o contraste das telas logadas passou a ser conferido no navegador (#28): 9 telas do menu, um erro e um vazio, em desktop e no celular, sem violações. As telas de detalhe seguem só no jsdom. O job `e2e` existente roda o arquivo novo, sem mudar o workflow. Sem mudança de critério: segue 8 de 12.
 - 05/12/2026: a administração ganhou testes de falha e axe (#29), e as 7 telas de detalhe ficam cobertas. Foram corrigidos a falha das categorias sem aviso, o formulário apagado ao ligar outra categoria, a certificação desconhecida aceita e a revisão em dobro. Sem mudança de critério: segue 8 de 12.
