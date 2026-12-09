@@ -1,0 +1,5 @@
+# robots.txt: arquivo de texto real, para que /robots.txt não caia no fallback da SPA (#65).
+# O rastreamento fica liberado. Quem decide se a página entra nos buscadores é o <meta name="robots"> do index.html:
+# um robots.txt que bloqueasse o rastreamento impediria o buscador de ler esse noindex.
+User-agent: *
+Allow: /
