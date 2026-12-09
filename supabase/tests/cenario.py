@@ -44,6 +44,16 @@ e = q(f"SELECT gerenciar_membro('{cond}', '{U['ana']}', 'papel', 'condomino')", 
 ok("síndico" in e, "não remove o único síndico")
 e = q(f"SELECT gerenciar_membro('{cond}', '{U['bruno']}', 'remover')", "eva", erro=True)
 ok("Somente" in e, "condômino não gerencia membros")
+# Aprovar e recusar só respondem pedido pendente (#94): num membro ativo, nada muda e não sai notificação
+nt0 = um(f"SELECT count(*) FROM notificacoes WHERE user_id = '{U['eva']}'")
+e = q(f"SELECT gerenciar_membro('{cond}', '{U['eva']}', 'recusar')", "ana", erro=True)
+ok("já foi respondido" in e, f"não recusa quem já é membro ativo ({e or 'aceitou'})")
+e = q(f"SELECT gerenciar_membro('{cond}', '{U['eva']}', 'aprovar', 'conselheiro')", "ana", erro=True)
+ok("já foi respondido" in e, f"não aprova de novo quem já é membro ativo ({e or 'aceitou'})")
+ev = um(f"SELECT status || '|' || papel FROM membros WHERE condominio_id = '{cond}' AND user_id = '{U['eva']}'")
+nt1 = um(f"SELECT count(*) FROM notificacoes WHERE user_id = '{U['eva']}'")
+ok(ev == "ativo|condomino" and nt1 == nt0, f"a Eva segue ativa e condômina, sem notificação repetida ({ev}, notificações {nt0} → {nt1})")
+q(f"UPDATE membros SET status = 'ativo', papel = 'condomino' WHERE condominio_id = '{cond}' AND user_id = '{U['eva']}'")
 mem = q(f"SELECT nome, papel, coalesce(unidade,'-') FROM membros_condominio('{cond}')", "eva")
 ok(len(mem) == 5 and all(m.endswith("|-") or "Eva" in m for m in mem), "condômino vê nomes e papéis, sem unidades alheias")
 
