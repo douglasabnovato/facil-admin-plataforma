@@ -9,9 +9,11 @@
 A [`/demonstracao`](https://facil-admin-plataforma.vercel.app/demonstracao) funciona sem login e sem banco, só com dados fictícios. Capturas de 09/12/2026, feitas no build da branch de integração da sprint (#64).
 
 <p>
-  <img src="assets/demonstracao-computador.png" width="640" alt="Demonstração no computador. Aviso de dados fictícios no topo. A necessidade &quot;Manutenção elétrica e limpeza&quot; do Condomínio Exemplo, recebendo propostas. Três propostas comparáveis ordenadas por aderência: Fornecedor A, R$ 4.200,00 em 10 dias, aderência 91; Fornecedor B, R$ 3.800,00 em 20 dias, 74; Fornecedor C, R$ 5.600,00 em 7 dias, 62. O Fornecedor C está escolhido, e a decisão diz que R$ 5.600,00 passa do limite de R$ 5.000,00 e o conselho vota antes da contratação.">
-  <img src="assets/demonstracao-celular.png" width="240" alt="Demonstração no celular, 375 pixels de largura. Aviso de dados fictícios, o título &quot;Compare propostas e escolha sem favorecimento&quot;, a necessidade do Condomínio Exemplo com o selo &quot;Recebendo propostas&quot;, o campo &quot;Ordenar por&quot; e o início da proposta do Fornecedor A.">
+  <img src="assets/demonstracao-computador.png" width="520" alt="Demonstração no computador: três propostas comparadas e a decisão, com o Fornecedor C escolhido.">
+  <img src="assets/demonstracao-celular.png" width="240" alt="Demonstração no celular: o aviso de dados fictícios, a necessidade do Condomínio Exemplo e a primeira proposta.">
 </p>
+
+*Na primeira imagem (computador), a necessidade "Manutenção elétrica e limpeza" recebe 3 propostas, ordenadas por aderência: Fornecedor A, R$ 4.200,00 em 10 dias (91); B, R$ 3.800,00 em 20 dias (74); C, R$ 5.600,00 em 7 dias (62). Com o C escolhido, R$ 5.600,00 passa do limite de R$ 5.000,00, e o conselho vota antes da contratação. Na segunda (celular, 375 px), o topo da mesma página até a primeira proposta.*
 
 ## Estado e próximos passos (ciclo de 16/11/2026)
 
