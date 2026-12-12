@@ -1,8 +1,9 @@
 /*
- * Entrar.tsx — login por e-mail e senha, com envio de link para redefinir a senha.
+ * Entrar.tsx — formulário de login por e-mail e senha, com envio de link para redefinir a senha.
+ * Vem sob demanda; a moldura com o título e o subtítulo fica em PaginaEntrar.tsx, no bundle principal (#58).
  */
 import { useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,8 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { clienteSupabase } from "@/lib/clienteSupabase";
-import { useAuth } from "./contexto";
-import { LayoutAuth } from "./LayoutAuth";
 import { urlDoApp } from "@/app/urls";
 import { mensagemAuth } from "./mensagens";
 import { destinoSeguro } from "@/lib/destino";
@@ -23,16 +22,13 @@ const esquema = z.object({
 });
 type Dados = z.infer<typeof esquema>;
 
-/* Página de login. */
+/* Formulário de login (o redirecionamento de quem já entrou fica na PaginaEntrar). */
 export default function Entrar() {
-  const { usuario } = useAuth();
   const navegar = useNavigate();
   const local = useLocation();
   const [enviandoLink, setEnviandoLink] = useState(false);
   const { register, handleSubmit, getValues, formState } = useForm<Dados>({ resolver: zodResolver(esquema) });
   const destino = destinoSeguro((local.state as { de?: unknown } | null)?.de);
-
-  if (usuario) return <Navigate to={destino} replace />;
 
   const entrar = async (d: Dados) => {
     const supabase = await clienteSupabase().catch(() => null);
@@ -70,35 +66,29 @@ export default function Entrar() {
   };
 
   return (
-    <LayoutAuth
-      titulo="Entrar"
-      subtitulo="Acesse a plataforma do seu condomínio ou da sua empresa."
-      rodape={<>Ainda não tem conta? <Link to="/cadastro" className="font-medium text-primary underline-offset-4 hover:underline">Cadastre-se</Link></>}
-    >
-      <form onSubmit={handleSubmit(entrar)} className="space-y-4" noValidate>
-        <div className="space-y-2">
-          <Label htmlFor="email">E-mail</Label>
-          <Input id="email" type="email" autoComplete="email" {...register("email")} aria-invalid={!!formState.errors.email} />
-          {formState.errors.email && <p className="text-sm text-destructive">{formState.errors.email.message}</p>}
+    <form onSubmit={handleSubmit(entrar)} className="space-y-4" noValidate>
+      <div className="space-y-2">
+        <Label htmlFor="email">E-mail</Label>
+        <Input id="email" type="email" autoComplete="email" {...register("email")} aria-invalid={!!formState.errors.email} />
+        {formState.errors.email && <p className="text-sm text-destructive">{formState.errors.email.message}</p>}
+      </div>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <Label htmlFor="senha">Senha</Label>
+          <button type="button" onClick={esqueci} disabled={enviandoLink} className="text-sm text-primary underline-offset-4 hover:underline">
+            Esqueci a senha
+          </button>
         </div>
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="senha">Senha</Label>
-            <button type="button" onClick={esqueci} disabled={enviandoLink} className="text-sm text-primary underline-offset-4 hover:underline">
-              Esqueci a senha
-            </button>
-          </div>
-          <Input id="senha" type="password" autoComplete="current-password" {...register("senha")} aria-invalid={!!formState.errors.senha} />
-          {formState.errors.senha && <p className="text-sm text-destructive">{formState.errors.senha.message}</p>}
-        </div>
-        <Button type="submit" className="w-full" disabled={formState.isSubmitting}>
-          {formState.isSubmitting ? "Entrando…" : "Entrar"}
-        </Button>
-        <p className="text-center text-sm">
-          <Link to="/demonstracao" className="font-medium text-primary underline-offset-4 hover:underline">Ver a demonstração sem login</Link>
-        </p>
-      </form>
-    </LayoutAuth>
+        <Input id="senha" type="password" autoComplete="current-password" {...register("senha")} aria-invalid={!!formState.errors.senha} />
+        {formState.errors.senha && <p className="text-sm text-destructive">{formState.errors.senha.message}</p>}
+      </div>
+      <Button type="submit" className="w-full" disabled={formState.isSubmitting}>
+        {formState.isSubmitting ? "Entrando…" : "Entrar"}
+      </Button>
+      <p className="text-center text-sm">
+        <Link to="/demonstracao" className="font-medium text-primary underline-offset-4 hover:underline">Ver a demonstração sem login</Link>
+      </p>
+    </form>
   );
 }
 
