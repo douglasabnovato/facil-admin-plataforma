@@ -79,4 +79,30 @@ test("/entrar com o chunk do supabase-js fora do ar avisa no envio, sem travar",
   await expect(page.getByRole("button", { name: "Entrar" })).toBeEnabled();
 });
 
+/*
+ * LCP do /entrar (#58, 2º ciclo): o título e o subtítulo (o elemento do LCP) vêm no bundle principal, numa moldura
+ * (PaginaEntrar.tsx). Só o formulário, com o react-hook-form e o zod, chega sob demanda. Aqui todo JS fora do
+ * index.html fica retido: o subtítulo tem de pintar antes. Depois o JS é liberado e o formulário aparece.
+ * Se a moldura voltar para o chunk do formulário, nada pinta enquanto o JS está retido e este teste falha.
+ */
+test("/entrar pinta o título e o subtítulo antes do chunk do formulário", async ({ page, request }) => {
+  const permitidos = jsDoHtml(await (await request.get("/entrar")).text());
+  expect(permitidos.length).toBeGreaterThan(0);
+  let liberar = () => {};
+  const liberado = new Promise<void>((r) => (liberar = r));
+  await page.route(/\.js(\?.*)?$/, async (rota) => {
+    if (!permitidos.includes(new URL(rota.request().url()).pathname)) await liberado;
+    return rota.continue();
+  });
+  await page.route(/supabase-e2e\.invalid|fonts\.(googleapis|gstatic)\.com|gc\.zgo\.at|goatcounter\.com/, (rota) => rota.abort());
+
+  await page.goto("/entrar");
+  await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("Acesse a plataforma do seu condomínio ou da sua empresa.")).toBeVisible();
+  await expect(page.getByLabel("E-mail")).toHaveCount(0);
+
+  liberar();
+  await expect(page.getByLabel("E-mail")).toBeVisible({ timeout: 10_000 });
+});
+
 /* Fim de primeira-carga.spec.ts */

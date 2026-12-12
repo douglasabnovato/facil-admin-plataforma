@@ -18,7 +18,7 @@ import { NaoEncontrada, Privacidade, Termos } from "./Paginas";
 import Demonstracao from "@/features/demonstracao/Demonstracao";
 
 const Layout = lazy(() => import("./Layout"));
-const Entrar = lazy(() => import("@/features/auth/Entrar"));
+import PaginaEntrar from "@/features/auth/PaginaEntrar";
 const Cadastro = lazy(() => import("@/features/auth/Cadastro"));
 const NovaSenha = lazy(() => import("@/features/auth/NovaSenha"));
 const Conta = lazy(() => import("@/features/auth/Conta"));
@@ -64,7 +64,7 @@ export default function App() {
           <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <Suspense fallback={<Carregando />}>
               <Routes>
-                <Route path="/entrar" element={<Entrar />} />
+                <Route path="/entrar" element={<PaginaEntrar />} />
                 <Route path="/cadastro" element={<Cadastro />} />
                 <Route path="/nova-senha" element={<NovaSenha />} />
                 <Route path="/demonstracao" element={<Demonstracao />} />
