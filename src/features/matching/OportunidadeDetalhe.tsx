@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CabecalhoPagina, Carregando, ErroCarga, Score, SeloStatus } from "@/components/Comuns";
 import { dataISO, formatarData, formatarReais, ROTULO_RECORRENCIA, rotuloCertificacao } from "@/lib/formatos";
+import { useHoje } from "@/lib/useHoje";
 import { enviarProposta, retirarProposta } from "@/features/propostas/api";
 import { lerValor, totalProposta } from "@/features/propostas/regras";
 import { oportunidadeDetalhe } from "./api";
@@ -28,6 +29,7 @@ export default function OportunidadeDetalhe() {
   const [prazo, setPrazo] = useState("7");
   const [validade, setValidade] = useState(dataISO(15));
   const [condicoes, setCondicoes] = useState("");
+  const hoje = useHoje();
 
   useEffect(() => {
     const mp = q.data?.minha_proposta;
@@ -45,7 +47,7 @@ export default function OportunidadeDetalhe() {
   const total = totalProposta(atendidos, numeros, atendidos.map((i) => i.id));
   const cotados = atendidos.filter((i) => numeros[i.id] !== undefined);
   const statusProposta = d?.minha_proposta?.status;
-  const editavel = d?.status === "aberta" && (!statusProposta || statusProposta === "enviada" || statusProposta === "retirada") && (!d.prazo_propostas || d.prazo_propostas >= dataISO(0));
+  const editavel = d?.status === "aberta" && (!statusProposta || statusProposta === "enviada" || statusProposta === "retirada") && (!d.prazo_propostas || d.prazo_propostas >= hoje);
 
   const enviar = useMutation({
     mutationFn: () =>
@@ -149,7 +151,7 @@ export default function OportunidadeDetalhe() {
               </div>
               <div className="space-y-1">
                 <Label htmlFor="p-val">Proposta válida até</Label>
-                <Input id="p-val" type="date" min={dataISO(0)} disabled={!editavel} value={validade} onChange={(e) => setValidade(e.target.value)} />
+                <Input id="p-val" type="date" min={hoje} disabled={!editavel} value={validade} onChange={(e) => setValidade(e.target.value)} />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="p-cond">Condições de pagamento e garantia</Label>

@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CabecalhoPagina, Carregando, ErroCarga } from "@/components/Comuns";
 import { dataISO, ROTULO_RECORRENCIA, rotuloCertificacao } from "@/lib/formatos";
+import { useHoje } from "@/lib/useHoje";
 import type { Recorrencia } from "@/lib/tipos";
 import { meusCondominios } from "@/features/organizacoes/api";
 import { buscarLista, listarCategorias, publicarLista, salvarLista, type ItemRascunho, type ListaRascunho } from "./api";
@@ -41,6 +42,7 @@ export default function NovaLista() {
     itens: [{ ...ITEM_VAZIO }],
   });
   const [tentou, setTentou] = useState(false);
+  const hoje = useHoje();
 
   useEffect(() => {
     if (!existente.data) return;
@@ -60,7 +62,7 @@ export default function NovaLista() {
   const meu = ativos.find((c) => c.id === f.condominio_id);
   const gestor = meu?.papel === "sindico" || meu?.papel === "administradora";
   const podePublicar = f.escopo === "unidade" || gestor;
-  const erros = validarLista(f, dataISO(0));
+  const erros = validarLista(f, hoje);
   const servicos = cats.data?.filter((c) => c.grupo === "servico") ?? [];
   const produtos = cats.data?.filter((c) => c.grupo === "produto") ?? [];
 
@@ -140,11 +142,11 @@ export default function NovaLista() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="l-prazo">Prazo para propostas</Label>
-                <Input id="l-prazo" type="date" min={dataISO(0)} value={f.prazo_propostas} onChange={(e) => setF({ ...f, prazo_propostas: e.target.value })} />
+                <Input id="l-prazo" type="date" min={hoje} value={f.prazo_propostas} onChange={(e) => setF({ ...f, prazo_propostas: e.target.value })} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="l-data">Quando precisa (opcional)</Label>
-                <Input id="l-data" type="date" min={f.prazo_propostas || dataISO(0)} value={f.data_desejada} onChange={(e) => setF({ ...f, data_desejada: e.target.value })} />
+                <Input id="l-data" type="date" min={f.prazo_propostas || hoje} value={f.data_desejada} onChange={(e) => setF({ ...f, data_desejada: e.target.value })} />
               </div>
             </CardContent>
           </Card>
