@@ -19,12 +19,18 @@ export function formatarData(valor: string | null | undefined): string {
   return new Date(valor).toLocaleDateString("pt-BR");
 }
 
-/* Data de hoje + n dias em 'aaaa-mm-dd' (fuso local). */
-export function dataISO(diasAFrente = 0): string {
-  const d = new Date();
-  d.setDate(d.getDate() + diasAFrente);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+const diaEmBrasilia = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Sao_Paulo", year: "numeric", month: "numeric", day: "numeric",
+});
+
+/*
+ * Data de hoje + n dias em 'aaaa-mm-dd', no horário de Brasília e não no do aparelho: é o mesmo dia
+ * que o banco usa no prazo e na validade (20261209100100_fuso_brasilia.sql).
+ */
+export function dataISO(diasAFrente = 0, agora: Date = new Date()): string {
+  const partes = diaEmBrasilia.formatToParts(agora);
+  const n = (tipo: "year" | "month" | "day") => Number(partes.find((p) => p.type === tipo)!.value);
+  return new Date(Date.UTC(n("year"), n("month") - 1, n("day") + diasAFrente)).toISOString().slice(0, 10);
 }
 
 /* Tempo relativo curto: "agora", "há 5 min", "há 3 h", "há 2 dias". */
