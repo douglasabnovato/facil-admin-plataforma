@@ -6,6 +6,42 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Poppins servida pelo próprio site (#16): com o Google Fonts, o LCP saltava para 3 s quando a fonte chegava antes
+ * da primeira pintura. O texto aparece na fonte do sistema e troca quando a Poppins chega. Licença: src/fonts/OFL.txt.
+ */
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/poppins-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/poppins-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/poppins-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Poppins";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/poppins-latin-700-normal.woff2") format("woff2");
+}
+
 @layer base {
   :root {
     --background: 220 33% 98%;
