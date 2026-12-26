@@ -98,7 +98,7 @@ test("/entrar pinta o título e o subtítulo antes do chunk do formulário", asy
 
   await page.goto("/entrar");
   await expect(page.getByRole("heading", { level: 1, name: "Entrar" })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText("Acesse a plataforma do seu condomínio ou da sua empresa.")).toBeVisible();
+  await expect(page.getByText("O condomínio publica o que precisa, recebe propostas de fornecedores e compara antes de escolher.")).toBeVisible();
   await expect(page.getByLabel("E-mail")).toHaveCount(0);
 
   liberar();

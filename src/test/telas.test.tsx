@@ -28,6 +28,8 @@ describe("telas públicas", () => {
     expect(await screen.findByLabelText("E-mail")).toBeInTheDocument();
     expect(screen.getByLabelText("Senha")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Cadastre-se" })).toBeInTheDocument();
+    expect(screen.getByText(/recebe propostas de fornecedores/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver a demonstração sem login" })).toHaveClass("h-11");
   });
   it("login com sessão volta só para caminho do app (destino externo vira o painel)", () => {
     const logado = { ...semLogin, usuario: { id: "u1" } as AuthValor["usuario"] };

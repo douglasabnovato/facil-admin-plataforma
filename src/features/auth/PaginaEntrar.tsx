@@ -21,11 +21,11 @@ export default function PaginaEntrar() {
   return (
     <LayoutAuth
       titulo="Entrar"
-      subtitulo="Acesse a plataforma do seu condomínio ou da sua empresa."
+      subtitulo="O condomínio publica o que precisa, recebe propostas de fornecedores e compara antes de escolher."
       rodape={<>Ainda não tem conta? <Link to="/cadastro" className="font-medium text-primary underline-offset-4 hover:underline">Cadastre-se</Link></>}
     >
       {/* Mesma altura do formulário, para o rodapé não pular quando ele chega. */}
-      <Suspense fallback={<div className="min-h-[248px]"><Carregando texto="Carregando o formulário…" /></div>}>
+      <Suspense fallback={<div className="min-h-[272px]"><Carregando texto="Carregando o formulário…" /></div>}>
         <FormEntrar />
       </Suspense>
     </LayoutAuth>
