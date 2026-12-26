@@ -68,6 +68,7 @@ Plano do ciclo de 04/12/2026 (método de evolução sem o responsável). Só ent
 
 Tabelas e revisões anteriores, mantidas como registro. O estado vale só na tabela do topo.
 
+- 26/12/2026: `cross-spawn` 7.1.2 e `minimatch` 11.0.10 no `package-lock.json`, só na branch de trabalho. Os 3 alertas abertos (nº 21, 23 e 24, de desenvolvimento) só fecham quando isso chegar à `main`; até lá, o critério 9 segue Parcial.
 - 09/12/2026: o contraste das telas de detalhe também passou a ser conferido no navegador (#87): a lista com o comparativo, a contratação com a votação, a oportunidade, o condomínio e a administração, sem violações. Sem mudança de critério: segue 8 de 12.
 - 09/12/2026: auditoria do MVP contra o código e o GitHub. O 3 cita as telas logadas simuladas e o cenário do banco no job `banco`; o 7, a correção do `/entrar` na `main` desde 19/11 (PR #60); o 9, o alerta nº 21 do Dependabot (`minimatch`), novo e sem decisão. Na sprint, as funções do banco ganharam correção com teste no job `banco`: votos só de conselheiros ativos (#80, PR #90), datas no fuso de Brasília (#77, PR #91) e pedido de entrada já respondido (#94, PR #96); o `robots.txt` com a ADR 0003 proposta (#65, PR #95). Sem mudança de critério: segue 8 de 12.
 - 09/12/2026: o README mostra as telas da demonstração, no computador e no celular, com texto alternativo e a data (#64). Sem mudança de critério: segue 8 de 12.
