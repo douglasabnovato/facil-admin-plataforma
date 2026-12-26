@@ -37,7 +37,7 @@ Site publicado: https://facil-admin-plataforma.vercel.app (`/demonstracao` respo
 - [#2](https://github.com/douglasabnovato/facil-admin-plataforma/issues/2) Restaurar o backend da plataforma publicada (responsável; passo a passo na issue).
 - [#52](https://github.com/douglasabnovato/facil-admin-plataforma/issues/52) Resolver os 15 alertas do Dependabot que restam: corrigidos no PR #55; fecha no merge na `main`.
 - [#34](https://github.com/douglasabnovato/facil-admin-plataforma/issues/34) Ligar os alertas do Dependabot (feito pelo responsável em 16/11/2026; evidência comentada na issue).
-- [#17](https://github.com/douglasabnovato/facil-admin-plataforma/issues/17) Criar a conta do GoatCounter e medir listas com 3 propostas (responsável).
+- [#17](https://github.com/douglasabnovato/facil-admin-plataforma/issues/17) Conferir as visitas no painel do GoatCounter (a conta responde desde 25/12) e medir listas com 3 propostas (responsável).
 - [#36](https://github.com/douglasabnovato/facil-admin-plataforma/issues/36) LCP da `/demonstracao`: correção mesclada na sprint (PR #41); falta medir no site depois do merge do #40 (#16, responsável).
 - [#35](https://github.com/douglasabnovato/facil-admin-plataforma/issues/35) Migrar para React Router 7 e zod 4: feito no PR #55; fecha no merge na `main`.
 - [#38](https://github.com/douglasabnovato/facil-admin-plataforma/issues/38) Testar o cadastro no navegador com o backend simulado.

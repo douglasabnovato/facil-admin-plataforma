@@ -48,7 +48,7 @@ O passo a passo completo, com telas e botões, está na issue #2. Resumo:
 
 ## Medição de uso (responsável, issue #17)
 
-O site já carrega o GoatCounter (`https://douglasabnovato.goatcounter.com/count`) só no build de produção. Falta criar a conta `douglasabnovato` em https://www.goatcounter.com/signup; o passo a passo está na issue #17.
+O site já carrega o GoatCounter (`https://douglasabnovato.goatcounter.com/count`) só no build de produção. A conta responde desde 25/12; falta conferir visitas no painel (#17).
 
 ## Alertas de segurança (responsável)
 

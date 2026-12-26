@@ -38,7 +38,7 @@
 
 **Atendidos:** 1, 2, 4, 6, 8, 10, 11 e 12. **Parciais:** 3, 5, 7 e 9. **Não atendidos:** nenhum.
 
-**Por que "Finalizado: não":** falta um item de código no critério 7: o `/entrar` mediu 3,13 s no site. A correção (#58) está na `main` desde 19/11/2026 (PR #60) e baixou a medida local de 2,635 para 2,31 s; falta a medida no site (responsável). Outro item de código, no critério 9: o alerta nº 21 do Dependabot (`minimatch`, de 06/12/2026) não tem decisão. A `/demonstracao` já atende no ar (1,56 s). Os demais que faltam dependem do responsável: 3 e 9 (#2, backend), 5 (#17, conta do GoatCounter) e as telas logadas do 7 (#5).
+**Por que "Finalizado: não":** falta um item de código no critério 7: o `/entrar` mediu 3,13 s no site. A correção (#58) está na `main` desde 19/11/2026 (PR #60) e baixou a medida local de 2,635 para 2,31 s; falta a medida no site (responsável). Outro item de código, no critério 9: o alerta nº 21 do Dependabot (`minimatch`, de 06/12/2026) não tem decisão. A `/demonstracao` já atende no ar (1,56 s). Os demais que faltam dependem do responsável: 3 e 9 (#2, backend), 5 (#17, visitas no painel do GoatCounter) e as telas logadas do 7 (#5).
 
 **CI deste ciclo:** ver o PR do ciclo de 18/11/2026 (`feature/2026-11-18` → `developer/sprint-2026-11-19`). Local, 18/11/2026: `npm run lint` e `npm run typecheck` sem erro, `npx vitest run` 100 de 100, `npm run test:e2e` 30 de 30 (build de produção).
 
@@ -61,7 +61,7 @@ Plano do ciclo de 04/12/2026 (método de evolução sem o responsável). Só ent
 
 **Com o responsável (o que falta para 12 de 12):**
 - 3 e 9: o backend publicado e o print do RLS (#2).
-- 5: a conta do GoatCounter (#17).
+- 5: conferir as visitas no painel do GoatCounter (#17).
 - 7: o Lighthouse no `/entrar` publicado. A correção (#58) está no ar desde 25/11.
 
 ## Histórico
