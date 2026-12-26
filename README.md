@@ -4,6 +4,17 @@
 
 **Problema e público:** síndicos e administradoras precisam pedir, comparar e aprovar serviços com prestação de contas; fornecedores de facilities precisam achar essas demandas na sua região.
 
+## Telas da demonstração
+
+A [`/demonstracao`](https://facil-admin-plataforma.vercel.app/demonstracao) funciona sem login e sem banco, só com dados fictícios. Capturas de 09/12/2026, feitas no build da branch de integração da sprint (#64).
+
+<p>
+  <img src="assets/demonstracao-computador.png" width="520" alt="Demonstração no computador: três propostas comparadas e a decisão, com o Fornecedor C escolhido.">
+  <img src="assets/demonstracao-celular.png" width="240" alt="Demonstração no celular: o aviso de dados fictícios, a necessidade do Condomínio Exemplo e a primeira proposta.">
+</p>
+
+*Na primeira imagem (computador), a necessidade "Manutenção elétrica e limpeza" recebe 3 propostas, ordenadas por aderência: Fornecedor A, R$ 4.200,00 em 10 dias (91); B, R$ 3.800,00 em 20 dias (74); C, R$ 5.600,00 em 7 dias (62). Com o C escolhido, R$ 5.600,00 passa do limite de R$ 5.000,00, e o conselho vota antes da contratação. Na segunda (celular, 375 px), o topo da mesma página até a primeira proposta.*
+
 ## Estado e próximos passos (ciclo de 16/11/2026)
 
 Site publicado: https://facil-admin-plataforma.vercel.app (`/demonstracao` responde 200 em 18/11/2026, com o código da `main`). Login e cadastro não funcionam enquanto o backend estiver fora do ar (#2). Critérios: **8 de 12 atendidos, Finalizado: não**, em [docs/MVP.md](docs/MVP.md): no site, o LCP da `/demonstracao` ficou em 1,56 s e o do `/entrar` em 3,13 s (meta: 2,5 s); a correção do login é de código (#58) e espera o merge na `main`.
@@ -26,7 +37,7 @@ Site publicado: https://facil-admin-plataforma.vercel.app (`/demonstracao` respo
 - [#2](https://github.com/douglasabnovato/facil-admin-plataforma/issues/2) Restaurar o backend da plataforma publicada (responsável; passo a passo na issue).
 - [#52](https://github.com/douglasabnovato/facil-admin-plataforma/issues/52) Resolver os 15 alertas do Dependabot que restam: corrigidos no PR #55; fecha no merge na `main`.
 - [#34](https://github.com/douglasabnovato/facil-admin-plataforma/issues/34) Ligar os alertas do Dependabot (feito pelo responsável em 16/11/2026; evidência comentada na issue).
-- [#17](https://github.com/douglasabnovato/facil-admin-plataforma/issues/17) Criar a conta do GoatCounter e medir listas com 3 propostas (responsável).
+- [#17](https://github.com/douglasabnovato/facil-admin-plataforma/issues/17) Conferir as visitas no painel do GoatCounter (a conta responde desde 25/12) e medir listas com 3 propostas (responsável).
 - [#36](https://github.com/douglasabnovato/facil-admin-plataforma/issues/36) LCP da `/demonstracao`: correção mesclada na sprint (PR #41); falta medir no site depois do merge do #40 (#16, responsável).
 - [#35](https://github.com/douglasabnovato/facil-admin-plataforma/issues/35) Migrar para React Router 7 e zod 4: feito no PR #55; fecha no merge na `main`.
 - [#38](https://github.com/douglasabnovato/facil-admin-plataforma/issues/38) Testar o cadastro no navegador com o backend simulado.

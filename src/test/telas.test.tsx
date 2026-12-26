@@ -6,7 +6,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContexto, type AuthValor } from "@/features/auth/contexto";
 import Cadastro from "@/features/auth/Cadastro";
-import Entrar from "@/features/auth/Entrar";
+import PaginaEntrar from "@/features/auth/PaginaEntrar";
 import { Score, SeloStatus } from "@/components/Comuns";
 import Demonstracao from "@/features/demonstracao/Demonstracao";
 import { mensagemAuth } from "@/features/auth/mensagens";
@@ -23,11 +23,13 @@ function montar(el: JSX.Element, rota = "/") {
 }
 
 describe("telas públicas", () => {
-  it("login tem e-mail, senha e link de cadastro", () => {
-    montar(<Entrar />);
-    expect(screen.getByLabelText("E-mail")).toBeInTheDocument();
+  it("login tem e-mail, senha e link de cadastro", async () => {
+    montar(<PaginaEntrar />);
+    expect(await screen.findByLabelText("E-mail")).toBeInTheDocument();
     expect(screen.getByLabelText("Senha")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Cadastre-se" })).toBeInTheDocument();
+    expect(screen.getByText(/recebe propostas de fornecedores/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver a demonstração sem login" })).toHaveClass("h-11");
   });
   it("login com sessão volta só para caminho do app (destino externo vira o painel)", () => {
     const logado = { ...semLogin, usuario: { id: "u1" } as AuthValor["usuario"] };
@@ -36,7 +38,7 @@ describe("telas públicas", () => {
         <AuthContexto.Provider value={logado}>
           <MemoryRouter initialEntries={[{ pathname: "/entrar", state: { de } }]}>
             <Routes>
-              <Route path="/entrar" element={<Entrar />} />
+              <Route path="/entrar" element={<PaginaEntrar />} />
               <Route path="/listas" element={<p>tela de listas</p>} />
               <Route path="/" element={<p>tela do painel</p>} />
               <Route path="*" element={<p>fora do app</p>} />

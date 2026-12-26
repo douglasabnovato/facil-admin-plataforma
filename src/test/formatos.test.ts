@@ -2,10 +2,22 @@
  * formatos.test.ts — formatação e busca de endereço (com fetch simulado).
  */
 import { describe, expect, it, vi } from "vitest";
-import { formatarData, formatarDocumento, formatarReais, linkWhatsApp, tempoRelativo } from "@/lib/formatos";
+import { dataISO, formatarData, formatarDocumento, formatarReais, linkWhatsApp, tempoRelativo } from "@/lib/formatos";
 import { buscarCep, enderecoValido, ENDERECO_VAZIO, geocodificar, normalizarCep } from "@/lib/endereco";
 
 describe("formatos", () => {
+  it("o dia de hoje é o de Brasília, qualquer que seja o fuso do aparelho", () => {
+    expect(dataISO(0, new Date("2026-12-24T02:59:59Z"))).toBe("2026-12-23");
+    expect(dataISO(0, new Date("2026-12-24T03:00:00Z"))).toBe("2026-12-24");
+  });
+
+  it("soma dias a partir do dia de Brasília e vira mês, ano e 29 de fevereiro", () => {
+    expect(dataISO(7, new Date("2027-01-01T02:00:00Z"))).toBe("2027-01-07");
+    expect(dataISO(1, new Date("2026-12-31T15:00:00Z"))).toBe("2027-01-01");
+    expect(dataISO(1, new Date("2028-02-28T15:00:00Z"))).toBe("2028-02-29");
+    expect(dataISO(-1, new Date("2026-12-01T12:00:00Z"))).toBe("2026-11-30");
+  });
+
   it("moeda, data e documento", () => {
     expect(formatarReais(1234.5).replace(/\s/g, " ")).toBe("R$ 1.234,50");
     expect(formatarData("2026-10-05")).toBe("05/10/2026");

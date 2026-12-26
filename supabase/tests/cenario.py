@@ -44,6 +44,16 @@ e = q(f"SELECT gerenciar_membro('{cond}', '{U['ana']}', 'papel', 'condomino')", 
 ok("síndico" in e, "não remove o único síndico")
 e = q(f"SELECT gerenciar_membro('{cond}', '{U['bruno']}', 'remover')", "eva", erro=True)
 ok("Somente" in e, "condômino não gerencia membros")
+# Aprovar e recusar só respondem pedido pendente (#94): num membro ativo, nada muda e não sai notificação
+nt0 = um(f"SELECT count(*) FROM notificacoes WHERE user_id = '{U['eva']}'")
+e = q(f"SELECT gerenciar_membro('{cond}', '{U['eva']}', 'recusar')", "ana", erro=True)
+ok("já foi respondido" in e, f"não recusa quem já é membro ativo ({e or 'aceitou'})")
+e = q(f"SELECT gerenciar_membro('{cond}', '{U['eva']}', 'aprovar', 'conselheiro')", "ana", erro=True)
+ok("já foi respondido" in e, f"não aprova de novo quem já é membro ativo ({e or 'aceitou'})")
+ev = um(f"SELECT status || '|' || papel FROM membros WHERE condominio_id = '{cond}' AND user_id = '{U['eva']}'")
+nt1 = um(f"SELECT count(*) FROM notificacoes WHERE user_id = '{U['eva']}'")
+ok(ev == "ativo|condomino" and nt1 == nt0, f"a Eva segue ativa e condômina, sem notificação repetida ({ev}, notificações {nt0} → {nt1})")
+q(f"UPDATE membros SET status = 'ativo', papel = 'condomino' WHERE condominio_id = '{cond}' AND user_id = '{U['eva']}'")
 mem = q(f"SELECT nome, papel, coalesce(unidade,'-') FROM membros_condominio('{cond}')", "eva")
 ok(len(mem) == 5 and all(m.endswith("|-") or "Eva" in m for m in mem), "condômino vê nomes e papéis, sem unidades alheias")
 
@@ -168,6 +178,20 @@ q(f"SELECT votar_contratacao('{ct2}', false)", "bruno")
 ok(um(f"SELECT votar_contratacao('{ct2}', false)", "carla") == "recusada", "2 contra de 3: recusada")
 ok(um(f"SELECT l.status || '|' || p.status FROM listas l, propostas p WHERE l.id = '{lst2}' AND p.id = '{p2}'") == "aberta|enviada", "lista volta a aberta")
 
+# Prazo e fuso (#77): a mesma proposta, no mesmo instante, não pode depender do fuso da sessão.
+# Kiritimati (UTC+14) e Pago Pago (UTC-11) estão a 25 h: o current_date de cada uma é sempre um dia diferente.
+# O prazo é o "hoje" de Pago Pago: com o current_date da sessão, uma aceita e a outra recusa.
+lst4 = um("SELECT salvar_lista(" + lit({"condominio_id": cond, "escopo": "condominio", "titulo": "Limpeza da garagem",
+          "itens": [{"categoria_id": cat["limpeza"], "descricao": "Lavagem da garagem", "quantidade": 1}]}) + ")", "ana")
+q(f"SELECT publicar_lista('{lst4}')", "ana")
+q(f"UPDATE listas SET prazo_propostas = (now() AT TIME ZONE 'Pacific/Pago_Pago')::date WHERE id = '{lst4}'")
+i4 = um(f"SELECT id FROM itens WHERE lista_id = '{lst4}'")
+def prop4(k, fuso):
+    return q(f"SET TIME ZONE '{fuso}'; SELECT enviar_proposta(" + lit({"lista_id": lst4, "prazo_execucao_dias": 2, "validade": "2027-01-31",
+             "itens": [{"item_id": i4, "valor_unitario": 300}]}) + ")", k, erro=True)
+e_kir, e_pago = prop4("gil", "Pacific/Kiritimati"), prop4("jo", "Pacific/Pago_Pago")
+ok(e_kir == e_pago, f"prazo no fuso de Brasília, igual em qualquer sessão (UTC+14: '{e_kir}' · UTC-11: '{e_pago}')")
+
 # Lista da unidade (condômino)
 lu = um("SELECT salvar_lista(" + lit({"condominio_id": cond, "escopo": "unidade", "titulo": "Chuveiro e tomadas",
         "itens": [{"categoria_id": cat["eletrica"], "descricao": "Trocar 4 tomadas", "quantidade": 4}]}) + ")", "eva")
@@ -180,6 +204,41 @@ ctu = um(f"SELECT escolher_proposta('{pu}')", "eva")
 ok(um(f"SELECT status FROM contratacoes WHERE id = '{ctu}'") == "aprovada", "lista da unidade não passa pelo conselho (R$ 6.000)")
 c = json.loads(um(f"SELECT contatos_contratacao('{ctu}')", "fel"))
 ok(c["condominio"]["unidade"] == "Apto eva" and c["responsaveis"][0]["nome"] == "Eva", "contato da unidade é o condômino")
+
+# Voto de quem deixou o conselho (#80): a listagem conta os votos como a votação, só de conselheiros ativos
+lst3 = um("SELECT salvar_lista(" + lit({"condominio_id": cond, "escopo": "condominio", "titulo": "Limpeza do hall",
+          "itens": [{"categoria_id": cat["limpeza"], "descricao": "Limpeza do hall", "quantidade": 1}]}) + ")", "ana")
+q(f"SELECT publicar_lista('{lst3}')", "ana")
+p3 = um("SELECT enviar_proposta(" + lit({"lista_id": lst3, "prazo_execucao_dias": 3, "validade": "2027-01-31", "itens": [{"item_id": um(f"SELECT id FROM itens WHERE lista_id='{lst3}'"), "valor_unitario": 8000}]}) + ")", "gil")
+ct3 = um(f"SELECT escolher_proposta('{p3}')", "ana")
+ok(um(f"SELECT votar_contratacao('{ct3}', true)", "bruno") == "aguardando_aprovacao", "1 sim de 3: aguarda")
+q(f"SELECT gerenciar_membro('{cond}', '{U['bruno']}', 'papel', 'condomino')", "ana")
+mc3 = um(f"SELECT votos_sim || '|' || votos_nao || '|' || conselheiros FROM minhas_contratacoes() WHERE id = '{ct3}'", "ana")
+ok(mc3 == "0|0|2", f"voto de quem deixou o conselho não conta na listagem (sim|não|conselheiros = {mc3})")
+ok(um(f"SELECT votar_contratacao('{ct3}', true)", "carla") == "aguardando_aprovacao", "1 sim de 2 ativos: aguarda, sem contar o ex-conselheiro")
+mc3 = um(f"SELECT votos_sim || '|' || conselheiros FROM minhas_contratacoes() WHERE id = '{ct3}'", "ana")
+ok(mc3 == "1|2", f"a listagem mostra o mesmo 1 de 2 que a votação usa ({mc3})")
+q(f"SELECT gerenciar_membro('{cond}', '{U['bruno']}', 'papel', 'conselheiro')", "ana")
+
+# As 3 condições da junção dos votos, cada uma com o seu caso (R19 QA #90): papel, status ativo e condomínio, no sim e no não
+def mc3_():
+    return um(f"SELECT votos_sim || '|' || votos_nao || '|' || conselheiros FROM minhas_contratacoes() WHERE id = '{ct3}'", "ana")
+ok(mc3_() == "2|0|3", f"Bruno de volta ao conselho: o voto dele volta a contar ({mc3_()})")
+q(f"UPDATE membros SET status = 'recusado' WHERE condominio_id = '{cond}' AND user_id = '{U['bruno']}'")
+ok(mc3_() == "1|0|2", f"conselheiro que não está ativo não conta no sim ({mc3_()})")
+q(f"UPDATE membros SET status = 'ativo' WHERE condominio_id = '{cond}' AND user_id = '{U['bruno']}'")
+cond2 = um("SELECT criar_condominio(" + lit({"nome": "Edifício Acácias", "cep": "36015-000", "bairro": "Centro", "cidade": "Juiz de Fora",
+           "uf": "MG", "latitude": -21.7600, "longitude": -43.3450, "unidades": 12, "logradouro": "Rua Marechal", "numero": "20"}) + ")", "ze")
+q(f"INSERT INTO membros (condominio_id, user_id, papel, status) VALUES ('{cond2}', '{U['eva']}', 'conselheiro', 'ativo')")
+q(f"INSERT INTO aprovacoes (contratacao_id, user_id, aprova) VALUES ('{ct3}', '{U['eva']}', false)")
+ok(mc3_() == "2|0|3", f"não de quem é conselheiro de outro condomínio não conta ({mc3_()})")
+
+# O "hoje" de Brasília em toda função que usa current_date (R19 QA #91): fuso errado ou função sem o ALTER falham aqui
+fz = "FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prosrc ILIKE '%current_date%'"
+ok(int(um(f"SELECT count(*) {fz}") or 0) >= 7, "as 7 funções com current_date estão no catálogo (o teste abaixo não fica vazio)")
+sem = um(f"SELECT count(*) || ':' || coalesce(string_agg(p.proname, ',' ORDER BY p.proname), '') {fz} AND NOT coalesce("
+         "lower(array_to_string(p.proconfig, ',')) LIKE '%timezone=america/sao_paulo%', false)")
+ok(sem == "0:", f"todas rodam no fuso America/Sao_Paulo (sem o fuso: {sem})")
 
 # Proteções gerais
 e = q(f"INSERT INTO listas (condominio_id, criado_por, escopo, titulo) VALUES ('{cond}', '{U['eva']}', 'condominio', 'x')", "eva", erro=True)
